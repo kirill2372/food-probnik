@@ -20,7 +20,8 @@ func main() {
 
 	// Получение одного ресторана по ID
 	router.GET("/restaurants/:id", handler.GetRestaurantByID)
-
+// Создание нового ресторана
+router.POST("/restaurants", handler.CreateRestaurant)
 	// Запуск сервера
 	router.Run(":8080")
 }

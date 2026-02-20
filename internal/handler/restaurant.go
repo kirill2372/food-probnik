@@ -68,5 +68,33 @@ func GetRestaurantByID(c *gin.Context) {
 		"error": "Ресторан не найден",
 	})
 }
+// CreateRestaurant — создаёт новый ресторан из JSON, который прислал клиент
+func CreateRestaurant(c *gin.Context) {
 
+	// 1️⃣ Создаём переменную для запроса
+	var req model.CreateRestaurantRequest
+
+	// 2️⃣ Привязываем JSON из тела запроса к переменной req
+	if err := c.ShouldBindJSON(&req); err != nil {
+		// Если ошибка — возвращаем 400 с описанием ошибки
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	// 3️⃣ Создаём новый ресторан
+	// ID = количество ресторанов + 1
+	newRestaurant := model.Restaurant{
+		ID:      len(restaurants) + 1,
+		Name:    req.Name,
+		Address: req.Address,
+	}
+
+	// 4️⃣ Добавляем новый ресторан в массив (пока в памяти)
+	restaurants = append(restaurants, newRestaurant)
+
+	// 5️⃣ Возвращаем созданный ресторан с HTTP статусом 201 (Created)
+	c.JSON(http.StatusCreated, newRestaurant)
+}
 // Здесь будут функции, которые отвечают на HTTP-запросы
