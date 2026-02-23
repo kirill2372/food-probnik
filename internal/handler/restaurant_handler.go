@@ -2,99 +2,108 @@ package handler
 
 import (
 	"net/http"
-	"strconv" // пакет для преобразования строки в число
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"food-probnik/internal/model"
+	"food-probnik/internal/service"
 )
 
-// Тестовые данные (пока без базы данных)
-// Мы вынесли их за функцию, чтобы использовать в нескольких местах
-var restaurants = []model.Restaurant{
-	{
-		ID:      1,
-		Name:    "Pizza Palace",
-		Address: "Berlin, Alexanderplatz 1",
-	},
-	{
-		ID:      2,
-		Name:    "Burger House",
-		Address: "Berlin, Friedrichstrasse 10",
-	},
-	{
-		ID:      3,
-		Name:    "Sushi World",
-		Address: "Berlin, Potsdamer Platz 5",
-	},
+// ---------------------------
+// Handler для ресторанов
+// ---------------------------
+type RestaurantHandler struct {
+	svc *service.RestaurantService // сервис для работы с бизнес-логикой
 }
 
-// GetRestaurants — возвращает список всех ресторанов
-func GetRestaurants(c *gin.Context) {
-
-	// Отправляем JSON со статусом 200
-	c.JSON(http.StatusOK, restaurants)
+// Конструктор Handler
+func NewRestaurantHandler(svc *service.RestaurantService) *RestaurantHandler {
+	return &RestaurantHandler{svc: svc}
 }
 
-// GetRestaurantByID — возвращает один ресторан по ID
-func GetRestaurantByID(c *gin.Context) {
+// GET /restaurants
+func (h *RestaurantHandler) GetRestaurants(c *gin.Context) {
+	// Получаем все рестораны через сервис
+	c.JSON(http.StatusOK, h.svc.GetAll())
+}
 
-	// Получаем параметр id из URL
-	// Например: /restaurants/2 → id = "2"
-	idParam := c.Param("id")
-
-	// Преобразуем строку в число
-	id, err := strconv.Atoi(idParam)
-
-	// Если произошла ошибка преобразования (например id = "abc")
+// GET /restaurants/:id
+func (h *RestaurantHandler) GetRestaurantByID(c *gin.Context) {
+	// Получаем ID из URL
+	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "ID должен быть числом",
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID должен быть числом"})
 		return
 	}
 
-	// Ищем ресторан в нашем массиве
-	for _, restaurant := range restaurants {
-
-		// Если нашли совпадение по ID
-		if restaurant.ID == id {
-			c.JSON(http.StatusOK, restaurant)
-			return
-		}
+	// Берём ресторан через сервис
+	r, ok := h.svc.GetByID(id)
+	if !ok {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Ресторан не найден"})
+		return
 	}
 
-	// Если ресторан не найден — возвращаем 404
-	c.JSON(http.StatusNotFound, gin.H{
-		"error": "Ресторан не найден",
-	})
+	c.JSON(http.StatusOK, r)
 }
-// CreateRestaurant — создаёт новый ресторан из JSON, который прислал клиент
-func CreateRestaurant(c *gin.Context) {
 
-	// 1️⃣ Создаём переменную для запроса
+// POST /restaurants
+func (h *RestaurantHandler) CreateRestaurant(c *gin.Context) {
+	// Привязываем JSON из тела запроса
 	var req model.CreateRestaurantRequest
-
-	// 2️⃣ Привязываем JSON из тела запроса к переменной req
 	if err := c.ShouldBindJSON(&req); err != nil {
-		// Если ошибка — возвращаем 400 с описанием ошибки
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": err.Error(),
-		})
+		// Если ошибка валидации
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	// 3️⃣ Создаём новый ресторан
-	// ID = количество ресторанов + 1
-	newRestaurant := model.Restaurant{
-		ID:      len(restaurants) + 1,
-		Name:    req.Name,
-		Address: req.Address,
+	// Создаём ресторан через сервис
+	r := h.svc.Create(req.Name, req.Address)
+
+	// Возвращаем созданный ресторан с HTTP 201
+	c.JSON(http.StatusCreated, r)
+}
+
+// PUT /restaurants/:id
+func (h *RestaurantHandler) UpdateRestaurant(c *gin.Context) {
+	// Получаем ID из URL
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID должен быть числом"})
+		return
 	}
 
-	// 4️⃣ Добавляем новый ресторан в массив (пока в памяти)
-	restaurants = append(restaurants, newRestaurant)
+	// Привязываем JSON
+	var req model.UpdateRestaurantRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 
-	// 5️⃣ Возвращаем созданный ресторан с HTTP статусом 201 (Created)
-	c.JSON(http.StatusCreated, newRestaurant)
+	// Обновляем ресторан через сервис
+	r, ok := h.svc.Update(id, req.Name, req.Address)
+	if !ok {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Ресторан не найден"})
+		return
+	}
+
+	c.JSON(http.StatusOK, r)
 }
-// Здесь будут функции, которые отвечают на HTTP-запросы
+
+// DELETE /restaurants/:id
+func (h *RestaurantHandler) DeleteRestaurant(c *gin.Context) {
+	// Получаем ID из URL
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID должен быть числом"})
+		return
+	}
+
+	// Удаляем ресторан через сервис
+	if !h.svc.Delete(id) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Ресторан не найден"})
+		return
+	}
+
+	// Возвращаем 204 No Content
+	c.Status(http.StatusNoContent)
+}

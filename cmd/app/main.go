@@ -1,27 +1,24 @@
 package main
 
 import (
-	"github.com/gin-gonic/gin"
 	"food-probnik/internal/handler"
+	"food-probnik/internal/service"
+	"food-probnik/internal/storage"
 )
 
 func main() {
+	// 1️⃣ Создаём слой хранения (in-memory)
+	store := storage.NewInMemoryRestaurantStorage()
 
-	// Создаём роутер
-	router := gin.Default()
+	// 2️⃣ Создаём сервис и передаём storage
+	svc := service.NewRestaurantService(store)
 
-	// Главная страница
-	router.GET("/", func(c *gin.Context) {
-		c.String(200, "Главная страница нашего сервиса доставки еды")
-	})
+	// 3️⃣ Создаём handler и передаём сервис
+	h := handler.NewRestaurantHandler(svc)
 
-	// Получение всех ресторанов
-	router.GET("/restaurants", handler.GetRestaurants)
+	// 4️⃣ Создаём router и регистрируем handler
+	r := handler.SetupRouter(h)
 
-	// Получение одного ресторана по ID
-	router.GET("/restaurants/:id", handler.GetRestaurantByID)
-// Создание нового ресторана
-router.POST("/restaurants", handler.CreateRestaurant)
-	// Запуск сервера
-	router.Run(":8080")
+	// 5️⃣ Запускаем сервер
+	r.Run(":8080")
 }
