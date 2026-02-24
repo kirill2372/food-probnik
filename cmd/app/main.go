@@ -1,24 +1,32 @@
 package main
 
 import (
+	"log"
+
 	"food-probnik/internal/handler"
 	"food-probnik/internal/service"
 	"food-probnik/internal/storage"
 )
 
 func main() {
-	// 1️⃣ Создаём слой хранения (in-memory)
-	store := storage.NewInMemoryRestaurantStorage()
 
-	// 2️⃣ Создаём сервис и передаём storage
+	// 1️⃣ Подключаемся к PostgreSQL
+	pool, err := storage.NewPostgresPool()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// 2️⃣ Используем PostgresStorage
+	store := storage.NewPostgresRestaurantStorage(pool)
+
+	// 3️⃣ Передаём в сервис
 	svc := service.NewRestaurantService(store)
 
-	// 3️⃣ Создаём handler и передаём сервис
+	// 4️⃣ Передаём в handler
 	h := handler.NewRestaurantHandler(svc)
 
-	// 4️⃣ Создаём router и регистрируем handler
+	// 5️⃣ Настраиваем роутер
 	r := handler.SetupRouter(h)
 
-	// 5️⃣ Запускаем сервер
 	r.Run(":8080")
 }
