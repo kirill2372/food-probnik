@@ -2,7 +2,6 @@ package storage
 
 import (
 	"context"
-
 	"food-probnik/internal/model"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -16,93 +15,59 @@ func NewPostgresRestaurantStorage(db *pgxpool.Pool) *PostgresRestaurantStorage {
 	return &PostgresRestaurantStorage{db: db}
 }
 
-// --------------------
-// Получить все
-// --------------------
-func (s *PostgresRestaurantStorage) GetAll() []model.Restaurant {
-	rows, err := s.db.Query(context.Background(),
-		"SELECT id, name, address FROM restaurants")
+// Получить все рестораны
+func (s *PostgresRestaurantStorage) GetAll() ([]model.Restaurant, error) {
+	rows, err := s.db.Query(context.Background(), "SELECT id, name, address, user_id FROM restaurants")
 	if err != nil {
-		return []model.Restaurant{}
+		return nil, err
 	}
 	defer rows.Close()
 
 	var restaurants []model.Restaurant
-
 	for rows.Next() {
 		var r model.Restaurant
-		rows.Scan(&r.ID, &r.Name, &r.Address)
+		if err := rows.Scan(&r.ID, &r.Name, &r.Address, &r.UserID); err != nil {
+			return nil, err
+		}
 		restaurants = append(restaurants, r)
 	}
-
-	return restaurants
+	return restaurants, nil
 }
 
-// --------------------
-// Получить по ID
-// --------------------
-func (s *PostgresRestaurantStorage) GetByID(id int) (*model.Restaurant, bool) {
+func (s *PostgresRestaurantStorage) GetByID(id int) (*model.Restaurant, error) {
 	var r model.Restaurant
-
 	err := s.db.QueryRow(context.Background(),
-		"SELECT id, name, address FROM restaurants WHERE id=$1",
-		id,
-	).Scan(&r.ID, &r.Name, &r.Address)
-
+		"SELECT id, name, address, user_id FROM restaurants WHERE id=$1", id,
+	).Scan(&r.ID, &r.Name, &r.Address, &r.UserID)
 	if err != nil {
-		return nil, false   // ✅ возвращаем nil
+		return nil, err
 	}
-
-	return &r, true   // ✅ возвращаем указатель
+	return &r, nil
 }
 
-// --------------------
-// Создать
-// --------------------
-func (s *PostgresRestaurantStorage) Create(r model.Restaurant) model.Restaurant {
-
+func (s *PostgresRestaurantStorage) Create(r model.Restaurant) (model.Restaurant, error) {
 	err := s.db.QueryRow(context.Background(),
-		"INSERT INTO restaurants (name, address) VALUES ($1, $2) RETURNING id",
-		r.Name, r.Address,
+		"INSERT INTO restaurants (name, address, user_id) VALUES ($1, $2, $3) RETURNING id",
+		r.Name, r.Address, r.UserID,
 	).Scan(&r.ID)
-
 	if err != nil {
-		return model.Restaurant{}
+		return model.Restaurant{}, err
 	}
-
-	return r
+	return r, nil
 }
 
-// --------------------
-// Обновить
-// --------------------
-func (s *PostgresRestaurantStorage) Update(r model.Restaurant) (*model.Restaurant, bool) {
-
-	cmdTag, err := s.db.Exec(context.Background(),
+func (s *PostgresRestaurantStorage) Update(r model.Restaurant) (*model.Restaurant, error) {
+	_, err := s.db.Exec(context.Background(),
 		"UPDATE restaurants SET name=$1, address=$2 WHERE id=$3",
 		r.Name, r.Address, r.ID,
 	)
-
-	if err != nil || cmdTag.RowsAffected() == 0 {
-		return nil, false
+	if err != nil {
+		return nil, err
 	}
-
-	return &r, true
+	return &r, nil
 }
 
-// --------------------
-// Удалить
-// --------------------
-func (s *PostgresRestaurantStorage) Delete(id int) bool {
-
-	cmdTag, err := s.db.Exec(context.Background(),
-		"DELETE FROM restaurants WHERE id=$1",
-		id,
-	)
-
-	if err != nil || cmdTag.RowsAffected() == 0 {
-		return false
-	}
-
-	return true
+func (s *PostgresRestaurantStorage) Delete(id int) error {
+	_, err := s.db.Exec(context.Background(), "DELETE FROM restaurants WHERE id=$1", id)
+	return err
 }

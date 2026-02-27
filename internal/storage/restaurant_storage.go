@@ -4,11 +4,11 @@ import "food-probnik/internal/model"
 
 // Интерфейс для хранения ресторанов
 type RestaurantStorage interface {
-	GetAll() []model.Restaurant               // Получить все рестораны
-	GetByID(id int) (*model.Restaurant, bool) // Получить ресторан по ID, bool = найден ли
-	Create(r model.Restaurant) model.Restaurant // Создать ресторан
-	Update(r model.Restaurant) (*model.Restaurant, bool) // Обновить ресторан по ID
-	Delete(id int) bool // Удалить ресторан по ID
+	GetAll() ([]model.Restaurant, error)               // Получить все рестораны
+	GetByID(id int) (*model.Restaurant, error)         // Получить ресторан по ID, error = не найден
+	Create(r model.Restaurant) (model.Restaurant, error) // Создать ресторан
+	Update(r model.Restaurant) (*model.Restaurant, error) // Обновить ресторан
+	Delete(id int) error // Удалить ресторан по ID
 }
 
 // Реализация интерфейса в памяти (InMemory)

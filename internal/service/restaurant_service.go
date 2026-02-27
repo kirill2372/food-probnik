@@ -1,50 +1,68 @@
 package service
 
 import (
+	"errors"
 	"food-probnik/internal/model"
 	"food-probnik/internal/storage"
 )
 
-// Сервис для работы с ресторанами
+var (
+	ErrNotFound  = errors.New("restaurant not found")
+	ErrForbidden = errors.New("action forbidden: user is not the owner")
+)
+
 type RestaurantService struct {
-	store storage.RestaurantStorage // любой storage, реализующий интерфейс
+	storage storage.RestaurantStorage
 }
 
-// Конструктор сервиса
-func NewRestaurantService(store storage.RestaurantStorage) *RestaurantService {
-	return &RestaurantService{store: store}
+func NewRestaurantService(storage storage.RestaurantStorage) *RestaurantService {
+	return &RestaurantService{storage: storage}
 }
 
-// Получить все рестораны
-func (s *RestaurantService) GetAll() []model.Restaurant {
-	return s.store.GetAll()
+func (s *RestaurantService) GetAll() ([]model.Restaurant, error) {
+	return s.storage.GetAll()
 }
 
-// Получить ресторан по ID
-func (s *RestaurantService) GetByID(id int) (*model.Restaurant, bool) {
-	return s.store.GetByID(id)
-}
-
-// Создать ресторан
-func (s *RestaurantService) Create(name, address string) model.Restaurant {
-	r := model.Restaurant{
-		Name:    name,
-		Address: address,
+func (s *RestaurantService) GetByID(id int) (*model.Restaurant, error) {
+	r, err := s.storage.GetByID(id)
+	if err != nil || r == nil {
+		return nil, ErrNotFound
 	}
-	return s.store.Create(r)
+	return r, nil
 }
 
-// Обновить ресторан
-func (s *RestaurantService) Update(id int, name, address string) (*model.Restaurant, bool) {
-	r := model.Restaurant{
-		ID:      id,
-		Name:    name,
+func (s *RestaurantService) Create(name, address string, userID int) (model.Restaurant, error) {
+	return s.storage.Create(model.Restaurant{
+		Name:   name,
 		Address: address,
-	}
-	return s.store.Update(r)
+		UserID: userID,
+	})
 }
 
-// Удалить ресторан
-func (s *RestaurantService) Delete(id int) bool {
-	return s.store.Delete(id)
+func (s *RestaurantService) Update(id int, name, address string, userID int) (*model.Restaurant, error) {
+	r, err := s.storage.GetByID(id)
+	if err != nil || r == nil {
+		return nil, ErrNotFound
+	}
+
+	if r.UserID != userID {
+		return nil, ErrForbidden
+	}
+
+	r.Name = name
+	r.Address = address
+	return s.storage.Update(*r)
+}
+
+func (s *RestaurantService) Delete(id, userID int) error {
+	r, err := s.storage.GetByID(id)
+	if err != nil || r == nil {
+		return ErrNotFound
+	}
+
+	if r.UserID != userID {
+		return ErrForbidden
+	}
+
+	return s.storage.Delete(id)
 }

@@ -5,6 +5,7 @@ type Restaurant struct {
 	ID      int    `json:"id"`      // уникальный идентификатор ресторана
 	Name    string `json:"name"`    // название ресторана
 	Address string `json:"address"` // адрес ресторана
+	UserID int    `json:"user_id"`
 }
 // CreateRestaurantRequest — структура для запроса создания ресторана
 type CreateRestaurantRequest struct {
