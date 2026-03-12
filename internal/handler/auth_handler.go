@@ -5,9 +5,10 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"food-probnik/internal/model"
+	"food-probnik/internal/dto"
 	"food-probnik/internal/service"
 	"food-probnik/internal/auth"
+	"food-probnik/internal/response"  // 👈 ДОБАВЛЕН ИМПОРТ
 )
 
 type AuthHandler struct {
@@ -22,25 +23,25 @@ func NewAuthHandler(svc *service.UserService) *AuthHandler {
 // POST /auth/register
 // ---------------------------
 func (h *AuthHandler) Register(c *gin.Context) {
-	var req model.RegisterRequest
+	var req dto.RegisterRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+		response.Error(c, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
 	if strings.TrimSpace(req.Email) == "" || strings.TrimSpace(req.Password) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "email and password are required"})
+		response.Error(c, http.StatusBadRequest, "email and password are required")
 		return
 	}
 
 	user, err := h.svc.Register(req.Email, req.Password)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "could not create user"})
+		response.Error(c, http.StatusBadRequest, "could not create user: "+err.Error())
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
+	response.Success(c, gin.H{
 		"id":    user.ID,
 		"email": user.Email,
 	})
@@ -50,32 +51,32 @@ func (h *AuthHandler) Register(c *gin.Context) {
 // POST /auth/login
 // ---------------------------
 func (h *AuthHandler) Login(c *gin.Context) {
-	var req model.LoginRequest
+	var req dto.LoginRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+		response.Error(c, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
 	if strings.TrimSpace(req.Email) == "" || strings.TrimSpace(req.Password) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "email and password are required"})
+		response.Error(c, http.StatusBadRequest, "email and password are required")
 		return
 	}
 
 	user, err := h.svc.Login(req.Email, req.Password)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
+		response.Error(c, http.StatusUnauthorized, "invalid email or password")
 		return
 	}
 
 	// 🔐 Генерация JWT
 	token, err := auth.GenerateToken(user.ID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not generate token"})
+		response.Error(c, http.StatusInternalServerError, "could not generate token")
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	response.Success(c, gin.H{
 		"id":    user.ID,
 		"email": user.Email,
 		"token": token,

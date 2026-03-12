@@ -1,35 +1,51 @@
 package handler
 
-import "github.com/gin-gonic/gin"
+import (
+	"github.com/gin-gonic/gin"
+	"food-probnik/internal/middleware"
+)
 
 // SetupRouter создаёт роутер и регистрирует все маршруты
-// h — это handler с подключённым сервисом
-func SetupRouter(h *RestaurantHandler) *gin.Engine {
-	r := gin.Default() // создаём Gin с логгером и Recovery middleware
+func SetupRouter(
+	restaurantHandler *RestaurantHandler,
+	categoryHandler *CategoryHandler,
+) *gin.Engine {
 
-	// Главная страница
+	r := gin.Default()
+	
+	r.Use(middleware.Recovery())
+	r.Use(middleware.RequestID())
+	r.Use(middleware.Logger())
+
+
+
+	// главная страница
 	r.GET("/", func(c *gin.Context) {
 		c.String(200, "Главная страница нашего сервиса доставки еды")
 	})
 
+	// создаём группу API
+	api := r.Group("/api")
+
+	// версия API
+	v1 := api.Group("/v1")
+
 	// -----------------------------
-	// REST маршруты для ресторанов
+	// рестораны
 	// -----------------------------
 
-	// Список всех ресторанов
-	r.GET("/restaurants", h.GetRestaurants)
+	v1.GET("/restaurants", restaurantHandler.GetRestaurants)
+	v1.GET("/restaurants/:id", restaurantHandler.GetRestaurantByID)
+	v1.POST("/restaurants", restaurantHandler.CreateRestaurant)
+	v1.PUT("/restaurants/:id", restaurantHandler.UpdateRestaurant)
+	v1.DELETE("/restaurants/:id", restaurantHandler.DeleteRestaurant)
 
-	// Один ресторан по ID
-	r.GET("/restaurants/:id", h.GetRestaurantByID)
+	// -----------------------------
+	// категории
+	// -----------------------------
 
-	// Создать ресторан
-	r.POST("/restaurants", h.CreateRestaurant)
-
-	// Обновить ресторан по ID
-	r.PUT("/restaurants/:id", h.UpdateRestaurant)
-
-	// Удалить ресторан по ID
-	r.DELETE("/restaurants/:id", h.DeleteRestaurant)
+	v1.POST("/categories", categoryHandler.Create)
+	v1.GET("/restaurants/:restaurant_id/categories", categoryHandler.GetByRestaurant)
 
 	return r
 }

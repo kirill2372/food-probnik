@@ -18,33 +18,60 @@ func main() {
 		log.Fatal(err)
 	}
 
-	// Restaurants
-	restaurantStorage := storage.NewPostgresRestaurantStorage(pool)
-	restaurantService := service.NewRestaurantService(restaurantStorage)
-	restaurantHandler := handler.NewRestaurantHandler(restaurantService)
+	// -----------------------------
+	// Storages
+	// -----------------------------
 
-	// Users
+	restaurantStorage := storage.NewPostgresRestaurantStorage(pool)
+	categoryStorage := storage.NewPostgresCategoryStorage(pool)
 	userStorage := storage.NewPostgresUserStorage(pool)
+
+	// -----------------------------
+	// Services
+	// -----------------------------
+
+	restaurantService := service.NewRestaurantService(restaurantStorage)
+	categoryService := service.NewCategoryService(categoryStorage, restaurantStorage)
 	userService := service.NewUserService(userStorage)
+
+	// -----------------------------
+	// Handlers
+	// -----------------------------
+
+	restaurantHandler := handler.NewRestaurantHandler(restaurantService)
+	categoryHandler := handler.NewCategoryHandler(categoryService)
 	authHandler := handler.NewAuthHandler(userService)
 
 	r := gin.Default()
 
-	// Auth routes
+	// -----------------------------
+	// Auth routes (public)
+	// -----------------------------
+
 	r.POST("/auth/register", authHandler.Register)
 	r.POST("/auth/login", authHandler.Login)
 
-	// Public restaurant routes
-	r.GET("/restaurants", restaurantHandler.GetRestaurants)
-	r.GET("/restaurants/:id", restaurantHandler.GetRestaurantByID)
+	// -----------------------------
+	// Restaurants group
+	// -----------------------------
 
-	// 🔐 Protected routes
-	protected := r.Group("/")
-	protected.Use(auth.JWTMiddleware())
+	restaurants := r.Group("/restaurants")
 	{
-		protected.POST("/restaurants", restaurantHandler.CreateRestaurant)
-		protected.PUT("/restaurants/:id", restaurantHandler.UpdateRestaurant)
-		protected.DELETE("/restaurants/:id", restaurantHandler.DeleteRestaurant)
+		// Public
+		restaurants.GET("", restaurantHandler.GetRestaurants)
+		restaurants.GET("/:id", restaurantHandler.GetRestaurantByID)
+		restaurants.GET("/:id/categories", categoryHandler.GetByRestaurant)
+
+		// Protected
+		protected := restaurants.Group("")
+		protected.Use(auth.JWTMiddleware())
+		{
+			protected.POST("", restaurantHandler.CreateRestaurant)
+			protected.PUT("/:id", restaurantHandler.UpdateRestaurant)
+			protected.DELETE("/:id", restaurantHandler.DeleteRestaurant)
+
+			protected.POST("/:id/categories", categoryHandler.Create)
+		}
 	}
 
 	r.Run(":8080")

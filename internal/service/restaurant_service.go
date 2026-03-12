@@ -23,7 +23,7 @@ func (s *RestaurantService) GetAll() ([]model.Restaurant, error) {
 	return s.storage.GetAll()
 }
 
-func (s *RestaurantService) GetByID(id int) (*model.Restaurant, error) {
+func (s *RestaurantService) GetByID(id int64) (*model.Restaurant, error) {
 	r, err := s.storage.GetByID(id)
 	if err != nil || r == nil {
 		return nil, ErrNotFound
@@ -31,7 +31,7 @@ func (s *RestaurantService) GetByID(id int) (*model.Restaurant, error) {
 	return r, nil
 }
 
-func (s *RestaurantService) Create(name, address string, userID int) (model.Restaurant, error) {
+func (s *RestaurantService) Create(name, address string, userID int64) (model.Restaurant, error) {
 	return s.storage.Create(model.Restaurant{
 		Name:   name,
 		Address: address,
@@ -39,7 +39,7 @@ func (s *RestaurantService) Create(name, address string, userID int) (model.Rest
 	})
 }
 
-func (s *RestaurantService) Update(id int, name, address string, userID int) (*model.Restaurant, error) {
+func (s *RestaurantService) Update(id int64, name, address string, userID int64) (*model.Restaurant, error) {
 	r, err := s.storage.GetByID(id)
 	if err != nil || r == nil {
 		return nil, ErrNotFound
@@ -54,7 +54,7 @@ func (s *RestaurantService) Update(id int, name, address string, userID int) (*m
 	return s.storage.Update(*r)
 }
 
-func (s *RestaurantService) Delete(id, userID int) error {
+func (s *RestaurantService) Delete(id, userID int64) error {
 	r, err := s.storage.GetByID(id)
 	if err != nil || r == nil {
 		return ErrNotFound

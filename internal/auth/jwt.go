@@ -10,7 +10,7 @@ import (
 var jwtSecret = []byte("supersecretkey")
 
 // Генерация токена
-func GenerateToken(userID int) (string, error) {
+func GenerateToken(userID int64) (string, error) {
 	claims := jwt.MapClaims{
 		"user_id": userID,               // id пользователя
 		"exp":     time.Now().Add(24 * time.Hour).Unix(), // срок жизни 24ч

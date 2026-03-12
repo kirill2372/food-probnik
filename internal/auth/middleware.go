@@ -34,11 +34,24 @@ func JWTMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		// 🟢 Достаём user_id
-		if claims, ok := token.Claims.(jwt.MapClaims); ok {
-			userID := int(claims["user_id"].(float64))
-			c.Set("user_id", userID)
+		// ✅ Достаём user_id как int64
+		claims, ok := token.Claims.(jwt.MapClaims)
+		if !ok {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token claims"})
+			c.Abort()
+			return
 		}
+
+		userIDFloat, ok := claims["user_id"].(float64)
+		if !ok {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user_id in token"})
+			c.Abort()
+			return
+		}
+
+		userID := int64(userIDFloat)
+
+		c.Set("user_id", userID)
 
 		c.Next()
 	}

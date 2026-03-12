@@ -34,7 +34,7 @@ func (s *PostgresRestaurantStorage) GetAll() ([]model.Restaurant, error) {
 	return restaurants, nil
 }
 
-func (s *PostgresRestaurantStorage) GetByID(id int) (*model.Restaurant, error) {
+func (s *PostgresRestaurantStorage) GetByID(id int64) (*model.Restaurant, error) {
 	var r model.Restaurant
 	err := s.db.QueryRow(context.Background(),
 		"SELECT id, name, address, user_id FROM restaurants WHERE id=$1", id,
@@ -67,7 +67,7 @@ func (s *PostgresRestaurantStorage) Update(r model.Restaurant) (*model.Restauran
 	return &r, nil
 }
 
-func (s *PostgresRestaurantStorage) Delete(id int) error {
+func (s *PostgresRestaurantStorage) Delete(id int64) error {
 	_, err := s.db.Exec(context.Background(), "DELETE FROM restaurants WHERE id=$1", id)
 	return err
 }
