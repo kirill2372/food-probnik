@@ -22,12 +22,47 @@ func NewRestaurantHandler(svc *service.RestaurantService) *RestaurantHandler {
 
 // GET /restaurants
 func (h *RestaurantHandler) GetRestaurants(c *gin.Context) {
-	restaurants, err := h.svc.GetAll()
+
+	var query dto.PaginationQuery
+
+	if err := c.ShouldBindQuery(&query); err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid query params")
+		return
+	}
+
+	// значения по умолчанию
+	if query.Page <= 0 {
+		query.Page = 1
+	}
+
+	if query.Limit <= 0 {
+		query.Limit = 10
+	}
+
+	// 🔥 защита (production best practice)
+	if query.Limit > 100 {
+		query.Limit = 100
+	}
+
+	// считаем offset
+	offset := (query.Page - 1) * query.Limit
+
+	// получаем данные + total
+	restaurants, total, err := h.svc.GetAll(query.Limit, offset)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "failed to fetch restaurants")
 		return
 	}
-	response.Success(c, restaurants)
+
+	// собираем meta
+	meta := response.Meta{
+		Page:  query.Page,
+		Limit: query.Limit,
+		Total: total,
+	}
+
+	// возвращаем новый формат
+	response.SuccessWithMeta(c, restaurants, meta)
 }
 
 // GET /restaurants/:id

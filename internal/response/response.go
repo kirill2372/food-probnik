@@ -1,6 +1,7 @@
 package response
 
 import (
+	"net/http"
 	"food-probnik/internal/app_error"
 
 	"github.com/gin-gonic/gin"
@@ -11,10 +12,24 @@ type Response struct {
 	Error string      `json:"error"`
 }
 
+type Meta struct {
+	Page  int `json:"page"`
+	Limit int `json:"limit"`
+	Total int `json:"total"`
+}
+
 func Success(c *gin.Context, data interface{}) {
 	c.JSON(200, Response{
 		Data:  data,
 		Error: "",
+	})
+}
+// ✨ Новый helper для ответов с пагинацией
+func SuccessWithMeta(c *gin.Context, data interface{}, meta Meta) {
+	c.JSON(http.StatusOK, gin.H{
+		"data":  data,
+		"meta":  meta,
+		"error": "",
 	})
 }
 

@@ -16,32 +16,61 @@ func NewPostgresRestaurantStorage(db *pgxpool.Pool) *PostgresRestaurantStorage {
 }
 
 // Получить все рестораны
-func (s *PostgresRestaurantStorage) GetAll() ([]model.Restaurant, error) {
-	rows, err := s.db.Query(context.Background(), "SELECT id, name, address, user_id FROM restaurants")
+func (s *PostgresRestaurantStorage) GetAll(limit, offset int) ([]model.Restaurant, int, error) {
+
+	// 1. Получаем данные
+	rows, err := s.db.Query(context.Background(),
+		`SELECT id, name, address, user_id
+		 FROM restaurants
+		 LIMIT $1 OFFSET $2`,
+		limit, offset,
+	)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 
 	var restaurants []model.Restaurant
+
 	for rows.Next() {
 		var r model.Restaurant
-		if err := rows.Scan(&r.ID, &r.Name, &r.Address, &r.UserID); err != nil {
-			return nil, err
+		err := rows.Scan(&r.ID, &r.Name, &r.Address, &r.UserID)
+		if err != nil {
+			return nil, 0, err
 		}
 		restaurants = append(restaurants, r)
 	}
-	return restaurants, nil
+
+	// 2. Считаем total
+	var total int
+	err = s.db.QueryRow(context.Background(),
+		`SELECT COUNT(*) FROM restaurants`,
+	).Scan(&total)
+
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return restaurants, total, nil
 }
 
 func (s *PostgresRestaurantStorage) GetByID(id int64) (*model.Restaurant, error) {
+
+	row := s.db.QueryRow(
+		context.Background(),
+		`SELECT id, name, address, user_id
+		 FROM restaurants
+		 WHERE id=$1`,
+		id,
+	)
+
 	var r model.Restaurant
-	err := s.db.QueryRow(context.Background(),
-		"SELECT id, name, address, user_id FROM restaurants WHERE id=$1", id,
-	).Scan(&r.ID, &r.Name, &r.Address, &r.UserID)
+
+	err := row.Scan(&r.ID, &r.Name, &r.Address, &r.UserID)
 	if err != nil {
 		return nil, err
 	}
+
 	return &r, nil
 }
 
