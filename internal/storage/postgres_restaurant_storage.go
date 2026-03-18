@@ -3,6 +3,8 @@ package storage
 import (
 	"context"
 	"food-probnik/internal/model"
+	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -16,15 +18,62 @@ func NewPostgresRestaurantStorage(db *pgxpool.Pool) *PostgresRestaurantStorage {
 }
 
 // Получить все рестораны
-func (s *PostgresRestaurantStorage) GetAll(limit, offset int) ([]model.Restaurant, int, error) {
+func (s *PostgresRestaurantStorage) GetAll(
+	limit, offset int,
+	name, address, sort, order string,
+) ([]model.Restaurant, int, error) {
 
-	// 1. Получаем данные
-	rows, err := s.db.Query(context.Background(),
-		`SELECT id, name, address, user_id
-		 FROM restaurants
-		 LIMIT $1 OFFSET $2`,
-		limit, offset,
-	)
+	query := `
+		SELECT id, name, address, user_id
+		FROM restaurants
+		WHERE 1=1
+	`
+
+	args := []interface{}{}
+	argID := 1
+
+	// 🔍 фильтр по имени
+	if name != "" {
+		query += " AND name ILIKE $" + strconv.Itoa(argID)
+		args = append(args, "%"+name+"%")
+		argID++
+	}
+
+	// 🔍 фильтр по адресу
+	if address != "" {
+		query += " AND address ILIKE $" + strconv.Itoa(argID)
+		args = append(args, "%"+address+"%")
+		argID++
+	}
+
+	// 🔽 СОРТИРОВКА (безопасная!)
+	allowedSortFields := map[string]string{
+		"id":      "id",
+		"name":    "name",
+		"address": "address",
+	}
+
+	sortField, ok := allowedSortFields[sort]
+	if !ok {
+		sortField = "id"
+	}
+
+	orderUpper := strings.ToUpper(order)
+	if orderUpper != "ASC" && orderUpper != "DESC" {
+		orderUpper = "ASC"
+	}
+
+	query += " ORDER BY " + sortField + " " + orderUpper
+
+	// 📄 pagination
+	query += " LIMIT $" + strconv.Itoa(argID)
+	args = append(args, limit)
+	argID++
+
+	query += " OFFSET $" + strconv.Itoa(argID)
+	args = append(args, offset)
+
+	rows, err := s.db.Query(context.Background(), query, args...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -41,12 +90,27 @@ func (s *PostgresRestaurantStorage) GetAll(limit, offset int) ([]model.Restauran
 		restaurants = append(restaurants, r)
 	}
 
-	// 2. Считаем total
-	var total int
-	err = s.db.QueryRow(context.Background(),
-		`SELECT COUNT(*) FROM restaurants`,
-	).Scan(&total)
+	// 🔢 COUNT (с теми же фильтрами)
+	countQuery := `
+		SELECT COUNT(*) FROM restaurants WHERE 1=1
+	`
 
+	countArgs := []interface{}{}
+	argID = 1
+
+	if name != "" {
+		countQuery += " AND name ILIKE $" + strconv.Itoa(argID)
+		countArgs = append(countArgs, "%"+name+"%")
+		argID++
+	}
+
+	if address != "" {
+		countQuery += " AND address ILIKE $" + strconv.Itoa(argID)
+		countArgs = append(countArgs, "%"+address+"%")
+	}
+
+	var total int
+	err = s.db.QueryRow(context.Background(), countQuery, countArgs...).Scan(&total)
 	if err != nil {
 		return nil, 0, err
 	}

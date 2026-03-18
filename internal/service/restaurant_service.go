@@ -19,13 +19,16 @@ func NewRestaurantService(storage storage.RestaurantStorage) *RestaurantService 
 	return &RestaurantService{storage: storage}
 }
 
-func (s *RestaurantService) GetAll(limit int, offset int) ([]model.Restaurant, int, error) {
-	restaurants, total, err := s.storage.GetAll(limit, offset)
-	if err != nil {
-		return nil, 0, err
-	}
+func (s *RestaurantService) GetAll(
+	limit int,
+	offset int,
+	name string,
+	address string,
+	sort string,
+	order string,
+) ([]model.Restaurant, int, error) {
 
-	return restaurants, total, nil
+	return s.storage.GetAll(limit, offset, name, address, sort, order)
 }
 
 func (s *RestaurantService) GetByID(id int64) (*model.Restaurant, error) {

@@ -47,8 +47,16 @@ func (h *RestaurantHandler) GetRestaurants(c *gin.Context) {
 	// считаем offset
 	offset := (query.Page - 1) * query.Limit
 
+restaurants, total, err := h.svc.GetAll(
+	query.Limit,
+	offset,
+	query.Name,
+	query.Address,
+	query.Sort,
+	query.Order,
+)
+
 	// получаем данные + total
-	restaurants, total, err := h.svc.GetAll(query.Limit, offset)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "failed to fetch restaurants")
 		return
