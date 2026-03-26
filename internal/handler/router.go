@@ -12,6 +12,9 @@ func SetupRouter(
 	restaurantHandler *RestaurantHandler,
 	categoryHandler *CategoryHandler,
 	authHandler *AuthHandler,
+	cartHandler *CartHandler,
+	productHandler *ProductHandler, 
+	orderHandler *OrderHandler,// 👈 1. ДОБАВЛЕНО: новый аргумент
 ) *gin.Engine {
 
 	r := gin.New()
@@ -72,6 +75,19 @@ func SetupRouter(
 		protected.DELETE("/restaurants/:id", restaurantHandler.DeleteRestaurant)
 
 		protected.POST("/categories", categoryHandler.Create)
+
+		protected.POST("/cart", cartHandler.AddToCart)
+		protected.GET("/cart", cartHandler.GetCart)
+		protected.DELETE("/cart/item/:id", cartHandler.RemoveItem)
+		protected.DELETE("/cart", cartHandler.ClearCart)
+		
+		// 👇 2. ДОБАВЛЕНО: защищённый роут для создания продукта
+		protected.POST("/products", productHandler.Create)
+		// создание заказа
+		protected.POST("/orders", orderHandler.CreateOrder)
+		protected.GET("/orders", orderHandler.GetOrders)
+		protected.GET("/orders/:id", orderHandler.GetOrderByID)
+		protected.PATCH("/orders/:id/status", orderHandler.UpdateStatus)
 	}
 
 	// -----------------------------
@@ -79,6 +95,9 @@ func SetupRouter(
 	// -----------------------------
 
 	v1.GET("/restaurants/:id/categories", categoryHandler.GetByRestaurant)
+	
+	// 👇 3. ДОБАВЛЕНО: публичный роут для продуктов по категории
+	v1.GET("/categories/:id/products", productHandler.GetByCategory)
 
 	return r
 }

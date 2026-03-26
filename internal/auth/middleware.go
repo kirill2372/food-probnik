@@ -3,6 +3,7 @@ package auth
 import (
 	"net/http"
 	"strings"
+	"fmt"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -49,10 +50,14 @@ func JWTMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		userID := int64(userIDFloat)
+		// приводим к int (ВАЖНО)
+		userID := int(userIDFloat)
 
+		// сохраняем в контекст
 		c.Set("user_id", userID)
+		fmt.Println("JWT user_id:", userID)
 
 		c.Next()
+		
 	}
 }

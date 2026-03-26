@@ -1,0 +1,26 @@
+# binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go build
+bin/
+tmp/
+
+# logs
+*.log
+
+# env (позже пригодится)
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# docker volumes (если появятся локально)
+postgres_data/
