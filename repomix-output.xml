@@ -1,0 +1,3319 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+.air.toml
+.dockerignore
+.gitignore
+cmd/app/main.go
+docker-compose.yml
+Dockerfile
+Dockerfile.dev
+go.mod
+internal/app_error/app_error.go
+internal/app_error/errors.go
+internal/auth/jwt.go
+internal/auth/middleware.go
+internal/config/config.go
+internal/dto/auth.go
+internal/dto/cart.go
+internal/dto/order.go
+internal/dto/pagination.go
+internal/dto/product.go
+internal/dto/restaurant.go
+internal/handler/auth_handler.go
+internal/handler/cart.go
+internal/handler/category_handler.go
+internal/handler/order.go
+internal/handler/product.go
+internal/handler/restaurant_handler.go
+internal/handler/router.go
+internal/middleware/logger.go
+internal/middleware/recovery.go
+internal/middleware/request_id.go
+internal/model/cart.go
+internal/model/category.go
+internal/model/order.go
+internal/model/product.go
+internal/model/restaurant.go
+internal/model/user.go
+internal/response/response.go
+internal/service/cart.go
+internal/service/category_service.go
+internal/service/order.go
+internal/service/product.go
+internal/service/restaurant_service.go
+internal/service/user_service.go
+internal/storage/cart.go
+internal/storage/category.go
+internal/storage/order.go
+internal/storage/postgres_category_storage.go
+internal/storage/postgres_restaurant_storage.go
+internal/storage/postgres_user_storage.go
+internal/storage/postgres.go
+internal/storage/product.go
+internal/storage/redis.go
+internal/storage/restaurant_storage.go
+Makefile
+migrations/000001_create_users_table.down.sql
+migrations/000001_create_users_table.up.sql
+migrations/000002_create_restaurants_table.down.sql
+migrations/000002_create_restaurants_table.up.sql
+migrations/000003_create_categories_table.down.sql
+migrations/000003_create_categories_table.up.sql
+migrations/000004_create_products_table.down.sql
+migrations/000004_create_products_table.up.sql
+migrations/000005_create_orders_table.down.sql
+migrations/000005_create_orders_table.up.sql
+migrations/000006_create_order_items_table.down.sql
+migrations/000006_create_order_items_table.up.sql
+project_structure.txt
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path=".air.toml">
+root = "."
+tmp_dir = "tmp"
+
+[build]
+cmd = "go build -o ./tmp/main ./cmd/app/main.go"
+bin = "tmp/main"
+include_ext = ["go"]
+exclude_dir = ["tmp", "vendor"]
+
+[log]
+time = true
+</file>
+
+<file path=".dockerignore">
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+node_modules
+tmp
+*.log
+migrations;C
+</file>
+
+<file path="Dockerfile">
+# ---------- STAGE 1: BUILD ----------
+FROM golang:1.24 AS builder
+
+WORKDIR /app
+
+# копируем зависимости
+COPY go.mod go.sum ./
+RUN go mod download
+
+# копируем проект
+COPY . .
+
+# собираем бинарник
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o app ./cmd/app/main.go
+
+
+# ---------- STAGE 2: RUNTIME ----------
+FROM alpine:3.20
+
+WORKDIR /app
+
+# копируем бинарник из builder
+COPY --from=builder /app/app .
+
+# открываем порт
+EXPOSE 8080
+
+# запускаем приложение
+CMD ["./app"]
+</file>
+
+<file path="Dockerfile.dev">
+FROM golang:1.24
+
+WORKDIR /app
+
+# Устанавливаем Air
+RUN go install github.com/air-verse/air@v1.52.3
+
+# Копируем зависимости
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Копируем проект
+COPY . .
+
+EXPOSE 8080
+
+CMD ["air"]
+</file>
+
+<file path="internal/config/config.go">
+package config
+
+import (
+	"log"
+	"os"
+
+	"github.com/joho/godotenv"
+)
+
+// Config структура всех настроек приложения
+type Config struct {
+	DBHost     string
+	DBPort     string
+	DBUser     string
+	DBPassword string
+	DBName     string
+
+	RedisAddr string
+
+	JWTSecret string
+}
+
+// LoadConfig загружает .env
+func LoadConfig() *Config {
+
+	// загружаем .env файл
+	err := godotenv.Load()
+	if err != nil {
+		log.Println("⚠️ .env file not found")
+	}
+
+	return &Config{
+		DBHost:     os.Getenv("DB_HOST"),
+		DBPort:     os.Getenv("DB_PORT"),
+		DBUser:     os.Getenv("DB_USER"),
+		DBPassword: os.Getenv("DB_PASSWORD"),
+		DBName:     os.Getenv("DB_NAME"),
+
+		RedisAddr: os.Getenv("REDIS_ADDR"),
+
+		JWTSecret: os.Getenv("JWT_SECRET"),
+	}
+}
+</file>
+
+<file path="migrations/000001_create_users_table.down.sql">
+DROP TABLE users;
+</file>
+
+<file path="migrations/000001_create_users_table.up.sql">
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'user',
+    created_at TIMESTAMP DEFAULT now()
+);
+</file>
+
+<file path="migrations/000002_create_restaurants_table.down.sql">
+DROP TABLE restaurants;
+</file>
+
+<file path="migrations/000002_create_restaurants_table.up.sql">
+CREATE TABLE restaurants (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT,
+    address TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+</file>
+
+<file path="migrations/000003_create_categories_table.down.sql">
+DROP TABLE categories;
+</file>
+
+<file path="migrations/000003_create_categories_table.up.sql">
+CREATE TABLE categories (
+    id SERIAL PRIMARY KEY,
+    restaurant_id INT NOT NULL,
+    name TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+
+    CONSTRAINT fk_restaurant
+        FOREIGN KEY (restaurant_id)
+        REFERENCES restaurants(id)
+        ON DELETE CASCADE
+);
+</file>
+
+<file path="migrations/000004_create_products_table.down.sql">
+DROP TABLE products;
+</file>
+
+<file path="migrations/000004_create_products_table.up.sql">
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    category_id INT NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT,
+    price INT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+
+    CONSTRAINT fk_category
+        FOREIGN KEY (category_id)
+        REFERENCES categories(id)
+        ON DELETE CASCADE
+);
+</file>
+
+<file path="migrations/000005_create_orders_table.down.sql">
+DROP TABLE orders;
+</file>
+
+<file path="migrations/000005_create_orders_table.up.sql">
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL,
+    total_price INT NOT NULL,
+    status TEXT DEFAULT 'new',
+    created_at TIMESTAMP DEFAULT NOW(),
+
+    CONSTRAINT fk_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+);
+</file>
+
+<file path="migrations/000006_create_order_items_table.down.sql">
+DROP TABLE order_items;
+</file>
+
+<file path="migrations/000006_create_order_items_table.up.sql">
+CREATE TABLE order_items (
+    id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL,
+    product_id INT NOT NULL,
+    quantity INT NOT NULL,
+    price INT NOT NULL,
+
+    CONSTRAINT fk_order
+        FOREIGN KEY (order_id)
+        REFERENCES orders(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_product
+        FOREIGN KEY (product_id)
+        REFERENCES products(id)
+        ON DELETE CASCADE
+);
+</file>
+
+<file path="project_structure.txt">
+╤ЄЁєъЄєЁр яряюъ Єюьр Data
+╤хЁшщэ√щ эюьхЁ Єюьр: 8228-BFCB
+D:.
+ж   .air.toml
+ж   .dockerignore
+ж   .env
+ж   .gitignore
+ж   docker-compose.yml
+ж   Dockerfile
+ж   Dockerfile.dev
+ж   go.mod
+ж   go.sum
+ж   Makefile
+ж   project_structure.txt
+ж   
++---assets
++---cmd
+ж   L---app
+ж           main.go
+ж           
++---internal
+ж   +---app_error
+ж   ж       app_error.go
+ж   ж       errors.go
+ж   ж       
+ж   +---auth
+ж   ж       jwt.go
+ж   ж       middleware.go
+ж   ж       
+ж   +---config
+ж   ж       config.go
+ж   ж       
+ж   +---dto
+ж   ж       auth.go
+ж   ж       cart.go
+ж   ж       order.go
+ж   ж       pagination.go
+ж   ж       product.go
+ж   ж       restaurant.go
+ж   ж       
+ж   +---handler
+ж   ж       auth_handler.go
+ж   ж       cart.go
+ж   ж       category_handler.go
+ж   ж       order.go
+ж   ж       product.go
+ж   ж       restaurant_handler.go
+ж   ж       router.go
+ж   ж       
+ж   +---middleware
+ж   ж       logger.go
+ж   ж       recovery.go
+ж   ж       request_id.go
+ж   ж       
+ж   +---model
+ж   ж       cart.go
+ж   ж       category.go
+ж   ж       order.go
+ж   ж       product.go
+ж   ж       restaurant.go
+ж   ж       user.go
+ж   ж       
+ж   +---response
+ж   ж       response.go
+ж   ж       
+ж   +---service
+ж   ж       cart.go
+ж   ж       category_service.go
+ж   ж       order.go
+ж   ж       product.go
+ж   ж       restaurant_service.go
+ж   ж       user_service.go
+ж   ж       
+ж   L---storage
+ж           cart.go
+ж           category.go
+ж           order.go
+ж           postgres.go
+ж           postgres_category_storage.go
+ж           postgres_restaurant_storage.go
+ж           postgres_user_storage.go
+ж           product.go
+ж           redis.go
+ж           restaurant_storage.go
+ж           
++---migrations
+ж       000001_create_users_table.down.sql
+ж       000001_create_users_table.up.sql
+ж       000002_create_restaurants_table.down.sql
+ж       000002_create_restaurants_table.up.sql
+ж       000003_create_categories_table.down.sql
+ж       000003_create_categories_table.up.sql
+ж       000004_create_products_table.down.sql
+ж       000004_create_products_table.up.sql
+ж       000005_create_orders_table.down.sql
+ж       000005_create_orders_table.up.sql
+ж       000006_create_order_items_table.down.sql
+ж       000006_create_order_items_table.up.sql
+ж       
+L---tmp
+        build-errors.log
+        main
+</file>
+
+<file path=".gitignore">
+# binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go build
+bin/
+tmp/
+
+# logs
+*.log
+
+# env (позже пригодится)
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# docker volumes (если появятся локально)
+postgres_data/
+</file>
+
+<file path="docker-compose.yml">
+services:
+
+  food-postgres:
+    image: postgres:15
+    container_name: food-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: food_probnik
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  food-redis:
+    image: redis:7
+    container_name: food-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  food-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: food-backend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - food-postgres
+      - food-redis
+    volumes:
+      - .:/app
+
+  migrate:
+    image: migrate/migrate
+    container_name: food-migrate
+    volumes:
+      - ./migrations:/migrations
+    entrypoint: ["tail", "-f", "/dev/null"]
+
+volumes:
+  postgres_data:
+  redis_data:
+</file>
+
+<file path="internal/app_error/app_error.go">
+package app_error
+
+type AppError struct {
+	Code    string
+	Message string
+	Status  int
+}
+
+func (e *AppError) Error() string {
+	return e.Message
+}
+</file>
+
+<file path="internal/app_error/errors.go">
+package app_error
+
+import "net/http"
+
+var (
+
+	ErrRestaurantNotFound = &AppError{
+		Code:    "RESTAURANT_NOT_FOUND",
+		Message: "restaurant not found",
+		Status:  http.StatusNotFound,
+	}
+
+	ErrUnauthorized = &AppError{
+		Code:    "UNAUTHORIZED",
+		Message: "unauthorized",
+		Status:  http.StatusUnauthorized,
+	}
+
+	ErrInvalidInput = &AppError{
+		Code:    "INVALID_INPUT",
+		Message: "invalid input",
+		Status:  http.StatusBadRequest,
+	}
+
+	ErrInternal = &AppError{
+		Code:    "INTERNAL_ERROR",
+		Message: "internal server error",
+		Status:  http.StatusInternalServerError,
+	}
+)
+</file>
+
+<file path="internal/dto/auth.go">
+package dto
+
+type RegisterRequest struct {
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required,min=6"`
+}
+
+type LoginRequest struct {
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required"`
+}
+</file>
+
+<file path="internal/dto/cart.go">
+package dto
+
+// AddItemRequest - запрос на добавление товара
+type AddItemRequest struct {
+	ProductID int `json:"product_id" binding:"required"`
+	Quantity  int `json:"quantity" binding:"required,min=1"`
+}
+// CartItemResponse - элемент корзины (расширенный)
+type CartItemResponse struct {
+	ProductID  int    `json:"product_id"`
+	Name       string `json:"name"`
+	Price      int    `json:"price"`
+	Quantity   int    `json:"quantity"`
+	TotalPrice int    `json:"total_price"`
+}
+
+// CartResponse - корзина
+type CartResponse struct {
+	Items      []CartItemResponse `json:"items"`
+	TotalPrice int                `json:"total_price"`
+}
+</file>
+
+<file path="internal/dto/order.go">
+package dto
+
+// UpdateOrderStatusRequest - смена статуса
+type UpdateOrderStatusRequest struct {
+	Status string `json:"status" binding:"required"`
+}
+</file>
+
+<file path="internal/dto/product.go">
+package dto
+
+// CreateProductRequest - создание товара
+type CreateProductRequest struct {
+	Name        string `json:"name" binding:"required"`
+	Description string `json:"description"`
+	Price       int    `json:"price" binding:"required,min=1"`
+	CategoryID  int    `json:"category_id" binding:"required"`
+}
+</file>
+
+<file path="internal/dto/restaurant.go">
+package dto
+
+type CreateRestaurantRequest struct {
+	Name    string `json:"name" binding:"required,min=2,max=100"`
+	Address string `json:"address" binding:"required,min=5,max=200"`
+}
+
+type UpdateRestaurantRequest struct {
+	Name    string `json:"name" binding:"required,min=2,max=100"`
+	Address string `json:"address" binding:"required,min=5,max=200"`
+}
+</file>
+
+<file path="internal/handler/cart.go">
+package handler
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+
+	"food-probnik/internal/dto"
+	"food-probnik/internal/model"
+	"food-probnik/internal/response"
+	"food-probnik/internal/service"
+)
+
+// CartHandler - handler корзины
+type CartHandler struct {
+	service *service.CartService
+}
+
+// NewCartHandler - конструктор
+func NewCartHandler(service *service.CartService) *CartHandler {
+	return &CartHandler{
+		service: service,
+	}
+}
+
+// AddToCart - добавить товар
+func (h *CartHandler) AddToCart(c *gin.Context) {
+	userID := c.GetInt("user_id")
+
+	var req dto.AddItemRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	err := h.service.AddItem(c.Request.Context(), userID, model.CartItem{
+		ProductID: req.ProductID,
+		Quantity:  req.Quantity,
+	})
+
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.Success(c, "item added to cart")
+}
+
+// GetCart - получить корзину
+func (h *CartHandler) GetCart(c *gin.Context) {
+	userID := c.GetInt("user_id")
+
+	cart, err := h.service.GetCart(c.Request.Context(), userID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.Success(c, cart)
+}
+
+// RemoveItem - удалить товар
+func (h *CartHandler) RemoveItem(c *gin.Context) {
+	userID := c.GetInt("user_id")
+
+	productID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid product id")
+		return
+	}
+
+	err = h.service.RemoveItem(c.Request.Context(), userID, productID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.Success(c, "item removed")
+}
+
+// ClearCart - очистить корзину
+func (h *CartHandler) ClearCart(c *gin.Context) {
+	userID := c.GetInt("user_id")
+
+	err := h.service.ClearCart(c.Request.Context(), userID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.Success(c, "cart cleared")
+}
+</file>
+
+<file path="internal/handler/category_handler.go">
+package handler
+
+import (
+	"net/http"
+	"strconv"
+
+	"food-probnik/internal/model"
+	"food-probnik/internal/response"
+	"food-probnik/internal/service"
+
+	"github.com/gin-gonic/gin"
+)
+
+type CategoryHandler struct {
+	service *service.CategoryService
+}
+
+func NewCategoryHandler(service *service.CategoryService) *CategoryHandler {
+	return &CategoryHandler{service: service}
+}
+
+// Создание категории
+func (h *CategoryHandler) Create(c *gin.Context) {
+	var input model.Category
+
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid request body: "+err.Error())
+		return
+	}
+
+	userIDInterface, exists := c.Get("userID")
+	if !exists {
+		response.Error(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	userID, ok := userIDInterface.(int64)
+	if !ok {
+		response.Error(c, http.StatusInternalServerError, "invalid user id type")
+		return
+	}
+
+	category, err := h.service.CreateCategory(input, userID)
+	if err != nil {
+		switch err.Error() {
+		case "forbidden":
+			response.Error(c, http.StatusForbidden, "you don't have permission to create category in this restaurant")
+		default:
+			response.Error(c, http.StatusInternalServerError, "failed to create category: "+err.Error())
+		}
+		return
+	}
+
+	response.Success(c, category)
+}
+
+// Получить категории ресторана
+func (h *CategoryHandler) GetByRestaurant(c *gin.Context) {
+	restaurantIDParam := c.Param("id")
+	restaurantID, err := strconv.ParseInt(restaurantIDParam, 10, 64)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid restaurant id format")
+		return
+	}
+
+	userIDInterface, exists := c.Get("userID")
+	if !exists {
+		response.Error(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	userID, ok := userIDInterface.(int64)
+	if !ok {
+		response.Error(c, http.StatusInternalServerError, "invalid user id type")
+		return
+	}
+
+	categories, err := h.service.GetByRestaurant(restaurantID, userID)
+	if err != nil {
+		switch err.Error() {
+		case "forbidden":
+			response.Error(c, http.StatusForbidden, "you don't have permission to view categories of this restaurant")
+		default:
+			response.Error(c, http.StatusInternalServerError, "failed to fetch categories: "+err.Error())
+		}
+		return
+	}
+
+	response.Success(c, categories)
+}
+</file>
+
+<file path="internal/handler/order.go">
+package handler
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+
+	"food-probnik/internal/response"
+	"food-probnik/internal/service"
+	"food-probnik/internal/dto"
+)
+
+// OrderHandler
+type OrderHandler struct {
+	service *service.OrderService
+}
+
+// NewOrderHandler
+func NewOrderHandler(service *service.OrderService) *OrderHandler {
+	return &OrderHandler{service: service}
+}
+
+// CreateOrder
+func (h *OrderHandler) CreateOrder(c *gin.Context) {
+	userID := c.GetInt("user_id")
+
+	orderID, err := h.service.CreateOrder(c.Request.Context(), userID)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	response.Success(c, orderID)
+}
+// GetOrders
+func (h *OrderHandler) GetOrders(c *gin.Context) {
+	userID := c.GetInt("user_id")
+
+	orders, err := h.service.GetOrders(c.Request.Context(), userID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.Success(c, orders)
+}
+
+// GetOrderByID
+func (h *OrderHandler) GetOrderByID(c *gin.Context) {
+	userID := c.GetInt("user_id") // 👈 ДОБАВИЛИ
+
+	orderID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid order id")
+		return
+	}
+
+	order, items, err := h.service.GetOrderByID(c.Request.Context(), userID, orderID)
+	if err != nil {
+		response.Error(c, http.StatusNotFound, err.Error())
+		return
+	}
+
+	response.Success(c, gin.H{
+		"order": order,
+		"items": items,
+	})
+}
+// UpdateStatus
+func (h *OrderHandler) UpdateStatus(c *gin.Context) {
+	userID := c.GetInt("user_id")
+
+	orderID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid order id")
+		return
+	}
+
+	var req dto.UpdateOrderStatusRequest
+
+	// валидируем JSON
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	err = h.service.UpdateStatus(c.Request.Context(), userID, orderID, req.Status)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	response.Success(c, "status updated")
+}
+</file>
+
+<file path="internal/handler/product.go">
+package handler
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+
+	"food-probnik/internal/dto"
+	"food-probnik/internal/model"
+	"food-probnik/internal/response"
+	"food-probnik/internal/service"
+)
+
+// ProductHandler
+type ProductHandler struct {
+	service *service.ProductService
+}
+
+// NewProductHandler
+func NewProductHandler(service *service.ProductService) *ProductHandler {
+	return &ProductHandler{service: service}
+}
+
+// Create - создать продукт
+func (h *ProductHandler) Create(c *gin.Context) {
+	var req dto.CreateProductRequest
+
+	// валидируем входные данные
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	id, err := h.service.Create(c.Request.Context(), model.Product{
+		Name:        req.Name,
+		Description: req.Description,
+		Price:       req.Price,
+		CategoryID:  req.CategoryID,
+	})
+
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.Success(c, id)
+}
+
+// GetByCategory
+func (h *ProductHandler) GetByCategory(c *gin.Context) {
+	categoryID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid category id")
+		return
+	}
+
+	products, err := h.service.GetByCategory(c.Request.Context(), categoryID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.Success(c, products)
+}
+</file>
+
+<file path="internal/middleware/logger.go">
+package middleware
+
+import (
+	"log"
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
+
+// Logger — middleware логирования запросов
+func Logger() gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		start := time.Now()
+
+		// выполняем следующий handler
+		c.Next()
+
+		duration := time.Since(start)
+
+		log.Printf(
+			"%s %s %d %s",
+			c.Request.Method,
+			c.Request.URL.Path,
+			c.Writer.Status(),
+			duration,
+		)
+	}
+}
+</file>
+
+<file path="internal/middleware/recovery.go">
+package middleware
+
+import (
+	"log"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+func Recovery() gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		defer func() {
+			if err := recover(); err != nil {
+
+				log.Printf("PANIC: %v", err)
+
+				c.JSON(http.StatusInternalServerError, gin.H{
+					"error": "internal server error",
+				})
+
+				c.Abort()
+			}
+		}()
+
+		c.Next()
+	}
+}
+</file>
+
+<file path="internal/middleware/request_id.go">
+package middleware
+
+import (
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+)
+
+func RequestID() gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		requestID := uuid.New().String()
+
+		c.Set("request_id", requestID)
+
+		c.Writer.Header().Set("X-Request-ID", requestID)
+
+		c.Next()
+	}
+}
+</file>
+
+<file path="internal/model/cart.go">
+package model
+
+// CartItem - один товар в корзине
+type CartItem struct {
+	ProductID int `json:"product_id"`
+	Quantity  int `json:"quantity"`
+}
+
+// Cart - корзина пользователя
+type Cart struct {
+	UserID int        `json:"user_id"`
+	Items  []CartItem `json:"items"`
+}
+</file>
+
+<file path="internal/model/category.go">
+package model
+
+import "time"
+
+type Category struct {
+    ID           int64     `json:"id"`
+    RestaurantID int64     `json:"restaurant_id"`
+    Name         string    `json:"name"`
+    Description  *string   `json:"description,omitempty"`
+    CreatedAt    time.Time `json:"created_at"`
+    UpdatedAt    time.Time `json:"updated_at"`
+}
+</file>
+
+<file path="internal/model/order.go">
+package model
+
+import "time"
+
+// Order - заказ
+type Order struct {
+	ID         int       `json:"id"`
+	UserID     int       `json:"user_id"`
+	TotalPrice int       `json:"total_price"`
+	Status     string    `json:"status"` // 👈 добавили
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+// OrderItem - позиция заказа
+type OrderItem struct {
+	ID        int `json:"id"`
+	OrderID   int `json:"order_id"`
+	ProductID int `json:"product_id"`
+	Quantity  int `json:"quantity"`
+	Price     int `json:"price"`
+}
+</file>
+
+<file path="internal/model/product.go">
+package model
+
+import "time"
+
+// Product - товар (меню)
+type Product struct {
+	ID          int       `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Price       int       `json:"price"`
+	CategoryID  int       `json:"category_id"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+</file>
+
+<file path="internal/service/cart.go">
+package service
+
+import (
+	"context"
+	"errors"
+
+	"food-probnik/internal/model"
+	"food-probnik/internal/storage"
+	"food-probnik/internal/dto"
+)
+
+// CartService - бизнес логика корзины
+type CartService struct {
+	storage        *storage.CartStorage
+	productService *ProductService // 👈 добавили
+}
+
+// NewCartService - конструктор
+func NewCartService(
+	storage *storage.CartStorage,
+	productService *ProductService, // 👈 добавили
+) *CartService {
+	return &CartService{
+		storage:        storage,
+		productService: productService,
+	}
+}
+
+// AddItem - добавить товар в корзину
+func (s *CartService) AddItem(ctx context.Context, userID int, item model.CartItem) error {
+
+	// -----------------------------
+	// 🔥 1. Проверяем продукт в БД
+	// -----------------------------
+
+	product, err := s.productService.GetByID(ctx, item.ProductID)
+	if err != nil || product == nil {
+		return errors.New("product not found")
+	}
+
+	// -----------------------------
+	// 2. Получаем корзину
+	// -----------------------------
+
+	cart, err := s.storage.GetCart(ctx, userID)
+	if err != nil {
+		return err
+	}
+
+	// -----------------------------
+	// 3. Если товар уже есть → увеличиваем количество
+	// -----------------------------
+
+	for i, it := range cart.Items {
+		if it.ProductID == item.ProductID {
+			cart.Items[i].Quantity += item.Quantity
+			return s.storage.SaveCart(ctx, *cart)
+		}
+	}
+
+	// -----------------------------
+	// 4. Иначе добавляем новый
+	// -----------------------------
+
+	cart.Items = append(cart.Items, item)
+
+	return s.storage.SaveCart(ctx, *cart)
+}
+
+// GetCart - получить корзину
+func (s *CartService) GetCart(ctx context.Context, userID int) (*dto.CartResponse, error) {
+
+	// получаем корзину из Redis
+	cart, err := s.storage.GetCart(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	var response dto.CartResponse
+
+	// проходимся по товарам
+	for _, item := range cart.Items {
+
+		// получаем продукт из БД
+		product, err := s.productService.GetByID(ctx, item.ProductID)
+		if err != nil {
+			continue // если продукт удалён — просто пропускаем
+		}
+
+		total := product.Price * item.Quantity
+
+		response.Items = append(response.Items, dto.CartItemResponse{
+			ProductID:  product.ID,
+			Name:       product.Name,
+			Price:      product.Price,
+			Quantity:   item.Quantity,
+			TotalPrice: total,
+		})
+
+		response.TotalPrice += total
+	}
+
+	return &response, nil
+}
+
+// RemoveItem - удалить товар
+func (s *CartService) RemoveItem(ctx context.Context, userID int, productID int) error {
+	cart, err := s.storage.GetCart(ctx, userID)
+	if err != nil {
+		return err
+	}
+
+	var updated []model.CartItem
+
+	for _, item := range cart.Items {
+		if item.ProductID != productID {
+			updated = append(updated, item)
+		}
+	}
+
+	cart.Items = updated
+
+	return s.storage.SaveCart(ctx, *cart)
+}
+
+// ClearCart - очистить корзину
+func (s *CartService) ClearCart(ctx context.Context, userID int) error {
+	return s.storage.ClearCart(ctx, userID)
+}
+</file>
+
+<file path="internal/service/category_service.go">
+package service
+
+import (
+	"errors"
+	"food-probnik/internal/model"
+	"food-probnik/internal/storage"
+)
+
+type CategoryService struct {
+	categoryStorage   storage.CategoryStorage
+	restaurantStorage storage.RestaurantStorage
+}
+
+func NewCategoryService(
+	categoryStorage storage.CategoryStorage,
+	restaurantStorage storage.RestaurantStorage,
+) *CategoryService {
+	return &CategoryService{
+		categoryStorage:   categoryStorage,
+		restaurantStorage: restaurantStorage,
+	}
+}
+
+// Создание категории
+func (s *CategoryService) CreateCategory(c model.Category, userID int64) (model.Category, error) {
+	restaurant, err := s.restaurantStorage.GetByID(c.RestaurantID)
+	if err != nil {
+		return model.Category{}, err
+	}
+
+	if restaurant.UserID != userID {
+		return model.Category{}, errors.New("forbidden")
+	}
+
+	return s.categoryStorage.Create(c)
+}
+
+// Получить категории ресторана
+func (s *CategoryService) GetByRestaurant(restaurantID int64, userID int64) ([]model.Category, error) {
+	restaurant, err := s.restaurantStorage.GetByID(restaurantID)
+	if err != nil {
+		return nil, err
+	}
+
+	if restaurant.UserID != userID {
+		return nil, errors.New("forbidden")
+	}
+
+	return s.categoryStorage.GetByRestaurant(restaurantID)
+}
+
+// Обновить категорию
+func (s *CategoryService) UpdateCategory(c model.Category, userID int64) (*model.Category, error) {
+	existingCategory, err := s.categoryStorage.GetByID(c.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	restaurant, err := s.restaurantStorage.GetByID(existingCategory.RestaurantID)
+	if err != nil {
+		return nil, err
+	}
+
+	if restaurant.UserID != userID {
+		return nil, errors.New("forbidden")
+	}
+
+	return s.categoryStorage.Update(c)
+}
+
+// Удалить категорию
+func (s *CategoryService) DeleteCategory(categoryID int64, userID int64) error {
+	existingCategory, err := s.categoryStorage.GetByID(categoryID)
+	if err != nil {
+		return err
+	}
+
+	restaurant, err := s.restaurantStorage.GetByID(existingCategory.RestaurantID)
+	if err != nil {
+		return err
+	}
+
+	if restaurant.UserID != userID {
+		return errors.New("forbidden")
+	}
+
+	return s.categoryStorage.Delete(categoryID)
+}
+</file>
+
+<file path="internal/service/order.go">
+package service
+
+import (
+	"context"
+	"errors"
+
+	"food-probnik/internal/model"
+	"food-probnik/internal/storage"
+)
+
+// OrderService
+type OrderService struct {
+	orderStorage   *storage.OrderStorage
+	cartStorage    *storage.CartStorage
+	productService *ProductService
+}
+
+// NewOrderService
+func NewOrderService(
+	orderStorage *storage.OrderStorage,
+	cartStorage *storage.CartStorage,
+	productService *ProductService,
+) *OrderService {
+	return &OrderService{
+		orderStorage:   orderStorage,
+		cartStorage:    cartStorage,
+		productService: productService,
+	}
+}
+
+// CreateOrder - оформление заказа
+func (s *OrderService) CreateOrder(ctx context.Context, userID int) (int, error) {
+
+	// -----------------------------
+	// 1. получаем корзину
+	// -----------------------------
+
+	cart, err := s.cartStorage.GetCart(ctx, userID)
+	if err != nil {
+		return 0, err
+	}
+
+	if len(cart.Items) == 0 {
+		return 0, errors.New("cart is empty")
+	}
+
+	// -----------------------------
+	// 2. формируем заказ
+	// -----------------------------
+
+	var total int
+	var items []model.OrderItem
+
+	for _, item := range cart.Items {
+
+		product, err := s.productService.GetByID(ctx, item.ProductID)
+		if err != nil {
+			continue
+		}
+
+		total += product.Price * item.Quantity
+
+		items = append(items, model.OrderItem{
+			ProductID: product.ID,
+			Quantity:  item.Quantity,
+			Price:     product.Price,
+		})
+	}
+
+	// -----------------------------
+	// 3. сохраняем заказ
+	// -----------------------------
+
+	orderID, err := s.orderStorage.CreateOrder(ctx, model.Order{
+		UserID:     userID,
+		TotalPrice: total,
+	}, items)
+
+	if err != nil {
+		return 0, err
+	}
+
+	// -----------------------------
+	// 4. очищаем корзину
+	// -----------------------------
+
+	_ = s.cartStorage.ClearCart(ctx, userID)
+
+	return orderID, nil
+}
+// GetOrders - список заказов пользователя
+func (s *OrderService) GetOrders(ctx context.Context, userID int) ([]model.Order, error) {
+	return s.orderStorage.GetOrdersByUser(ctx, userID)
+}
+
+// GetOrderByID - заказ + items
+func (s *OrderService) GetOrderByID(ctx context.Context, userID int, orderID int) (*model.Order, []model.OrderItem, error) {
+
+	// -----------------------------
+	// 1. получаем заказ (с проверкой владельца)
+	// -----------------------------
+
+	order, err := s.orderStorage.GetOrderByID(ctx, orderID, userID)
+	if err != nil {
+		return nil, nil, errors.New("order not found")
+	}
+
+	// -----------------------------
+	// 2. получаем items
+	// -----------------------------
+
+	items, err := s.orderStorage.GetOrderItems(ctx, orderID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return order, items, nil
+}
+// UpdateStatus - смена статуса заказа
+func (s *OrderService) UpdateStatus(ctx context.Context, userID int, orderID int, newStatus string) error {
+
+	// -----------------------------
+	// 1. получаем заказ (и проверяем владельца)
+	// -----------------------------
+
+	order, err := s.orderStorage.GetOrderByID(ctx, orderID, userID)
+	if err != nil {
+		return errors.New("order not found")
+	}
+
+	current := order.Status
+
+	// -----------------------------
+	// 2. валидируем переходы
+	// -----------------------------
+
+	valid := false
+
+	switch current {
+
+	case "pending":
+		if newStatus == "paid" || newStatus == "cancelled" {
+			valid = true
+		}
+
+	case "paid":
+		if newStatus == "delivered" {
+			valid = true
+		}
+
+	case "delivered":
+		valid = false
+
+	case "cancelled":
+		valid = false
+	}
+
+	if !valid {
+		return errors.New("invalid status transition")
+	}
+
+	// -----------------------------
+	// 3. обновляем
+	// -----------------------------
+
+	return s.orderStorage.UpdateStatus(ctx, orderID, newStatus)
+}
+</file>
+
+<file path="internal/service/product.go">
+package service
+
+import (
+	"context"
+
+	"food-probnik/internal/model"
+	"food-probnik/internal/storage"
+)
+
+// ProductService - бизнес логика
+type ProductService struct {
+	storage *storage.ProductStorage
+}
+
+// NewProductService - конструктор
+func NewProductService(storage *storage.ProductStorage) *ProductService {
+	return &ProductService{storage: storage}
+}
+
+// Create - создать продукт
+func (s *ProductService) Create(ctx context.Context, product model.Product) (int, error) {
+	return s.storage.Create(ctx, product)
+}
+
+// GetByID - нужен для корзины
+func (s *ProductService) GetByID(ctx context.Context, id int) (*model.Product, error) {
+	return s.storage.GetByID(ctx, id)
+}
+
+// GetByCategory - список товаров
+func (s *ProductService) GetByCategory(ctx context.Context, categoryID int) ([]model.Product, error) {
+	return s.storage.GetByCategory(ctx, categoryID)
+}
+</file>
+
+<file path="internal/service/user_service.go">
+package service
+
+import (
+	"errors"
+
+	"food-probnik/internal/model"
+	"food-probnik/internal/storage"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+type UserService struct {
+	storage storage.UserStorage
+}
+
+func NewUserService(storage storage.UserStorage) *UserService {
+	return &UserService{storage: storage}
+}
+
+// ---------------------------
+// Регистрация
+// ---------------------------
+func (s *UserService) Register(email, password string) (model.User, error) {
+	// Хешируем пароль
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return model.User{}, err
+	}
+
+	user := model.User{
+		Email:        email,
+		PasswordHash: string(hash),
+	}
+
+	return s.storage.Create(user)
+}
+
+// ---------------------------
+// Логин
+// ---------------------------
+func (s *UserService) Login(email, password string) (*model.User, error) {
+	user, err := s.storage.GetByEmail(email)
+	if err != nil {
+		return nil, errors.New("invalid email or password")
+	}
+
+	// Проверяем пароль
+	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password))
+	if err != nil {
+		return nil, errors.New("invalid email or password")
+	}
+
+	return user, nil
+}
+</file>
+
+<file path="internal/storage/cart.go">
+package storage
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+
+	"food-probnik/internal/model"
+)
+
+// CartStorage - работа с корзиной в Redis
+type CartStorage struct {
+	redis *RedisClient
+}
+
+// NewCartStorage - конструктор
+func NewCartStorage(redis *RedisClient) *CartStorage {
+	return &CartStorage{redis: redis}
+}
+
+// getKey - формирование ключа Redis
+func (s *CartStorage) getKey(userID int) string {
+	return fmt.Sprintf("cart:%d", userID)
+}
+
+// SaveCart - сохраняем корзину в Redis
+func (s *CartStorage) SaveCart(ctx context.Context, cart model.Cart) error {
+	key := s.getKey(cart.UserID)
+
+	// сериализуем в JSON
+	data, err := json.Marshal(cart)
+	if err != nil {
+		return err
+	}
+
+	// сохраняем с TTL 24 часа
+	return s.redis.Client.Set(ctx, key, data, 24*time.Hour).Err()
+}
+
+// GetCart - получаем корзину
+func (s *CartStorage) GetCart(ctx context.Context, userID int) (*model.Cart, error) {
+	key := s.getKey(userID)
+
+	val, err := s.redis.Client.Get(ctx, key).Result()
+
+	// если ключа нет — это нормально (корзина пустая)
+	if errors.Is(err, redis.Nil) {
+		return &model.Cart{
+			UserID: userID,
+			Items:  []model.CartItem{},
+		}, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	var cart model.Cart
+
+	// десериализация JSON
+	if err := json.Unmarshal([]byte(val), &cart); err != nil {
+		return nil, err
+	}
+
+	return &cart, nil
+}
+
+// ClearCart - удаляем корзину
+func (s *CartStorage) ClearCart(ctx context.Context, userID int) error {
+	key := s.getKey(userID)
+	return s.redis.Client.Del(ctx, key).Err()
+}
+</file>
+
+<file path="internal/storage/category.go">
+package storage
+
+import "food-probnik/internal/model"
+
+type CategoryStorage interface {
+	Create(c model.Category) (model.Category, error)
+	GetByID(id int64) (*model.Category, error)
+	GetByRestaurant(restaurantID int64) ([]model.Category, error)
+	Update(c model.Category) (*model.Category, error)
+	Delete(id int64) error
+}
+</file>
+
+<file path="internal/storage/order.go">
+package storage
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"food-probnik/internal/model"
+)
+
+// OrderStorage
+type OrderStorage struct {
+	db *pgxpool.Pool
+}
+
+// NewOrderStorage
+func NewOrderStorage(db *pgxpool.Pool) *OrderStorage {
+	return &OrderStorage{db: db}
+}
+
+// CreateOrder - создаём заказ + items в транзакции
+func (s *OrderStorage) CreateOrder(ctx context.Context, order model.Order, items []model.OrderItem) (int, error) {
+
+	// начинаем транзакцию
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback(ctx)
+
+	// -----------------------------
+	// 1. создаём заказ
+	// -----------------------------
+
+	var orderID int
+
+	err = tx.QueryRow(ctx, `
+		INSERT INTO orders (user_id, total_price)
+		VALUES ($1, $2)
+		RETURNING id
+	`, order.UserID, order.TotalPrice).Scan(&orderID)
+
+	if err != nil {
+		return 0, err
+	}
+
+	// -----------------------------
+	// 2. создаём order_items
+	// -----------------------------
+
+	for _, item := range items {
+		_, err := tx.Exec(ctx, `
+			INSERT INTO order_items (order_id, product_id, quantity, price)
+			VALUES ($1, $2, $3, $4)
+		`, orderID, item.ProductID, item.Quantity, item.Price)
+
+		if err != nil {
+			return 0, err
+		}
+	}
+
+	// -----------------------------
+	// 3. коммит
+	// -----------------------------
+
+	if err := tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+
+	return orderID, nil
+}
+// GetOrdersByUser - список заказов пользователя
+func (s *OrderStorage) GetOrdersByUser(ctx context.Context, userID int) ([]model.Order, error) {
+	query := `
+		SELECT id, user_id, total_price, status, created_at
+		FROM orders
+		WHERE user_id = $1
+		ORDER BY created_at DESC
+	`
+
+	rows, err := s.db.Query(ctx, query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var orders []model.Order
+
+	for rows.Next() {
+		var o model.Order
+
+		if err := rows.Scan(
+			&o.ID,
+			&o.UserID,
+			&o.TotalPrice,
+			&o.Status,
+			&o.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+
+		orders = append(orders, o)
+	}
+
+	return orders, nil
+}
+// GetOrderItems - позиции заказа
+func (s *OrderStorage) GetOrderItems(ctx context.Context, orderID int) ([]model.OrderItem, error) {
+	query := `
+		SELECT id, order_id, product_id, quantity, price
+		FROM order_items
+		WHERE order_id = $1
+	`
+
+	rows, err := s.db.Query(ctx, query, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var items []model.OrderItem
+
+	for rows.Next() {
+		var i model.OrderItem
+
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderID,
+			&i.ProductID,
+			&i.Quantity,
+			&i.Price,
+		); err != nil {
+			return nil, err
+		}
+
+		items = append(items, i)
+	}
+
+	return items, nil
+}
+// GetOrderByID - получить заказ по id и user_id
+func (s *OrderStorage) GetOrderByID(ctx context.Context, orderID int, userID int) (*model.Order, error) {
+	query := `
+		SELECT id, user_id, total_price, status, created_at
+		FROM orders
+		WHERE id = $1 AND user_id = $2
+	`
+
+	var o model.Order
+
+	err := s.db.QueryRow(ctx, query, orderID, userID).Scan(
+		&o.ID,
+		&o.UserID,
+		&o.TotalPrice,
+		&o.Status,
+		&o.CreatedAt,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &o, nil
+}
+// UpdateStatus - обновить статус заказа
+func (s *OrderStorage) UpdateStatus(ctx context.Context, orderID int, status string) error {
+	query := `
+		UPDATE orders
+		SET status = $1
+		WHERE id = $2
+	`
+
+	_, err := s.db.Exec(ctx, query, status, orderID)
+	return err
+}
+</file>
+
+<file path="internal/storage/postgres_category_storage.go">
+package storage
+
+import (
+	"context"
+	"food-probnik/internal/model"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type PostgresCategoryStorage struct {
+	db *pgxpool.Pool
+}
+
+func NewPostgresCategoryStorage(db *pgxpool.Pool) *PostgresCategoryStorage {
+	return &PostgresCategoryStorage{db: db}
+}
+
+// Создать категорию
+func (s *PostgresCategoryStorage) Create(c model.Category) (model.Category, error) {
+	err := s.db.QueryRow(context.Background(),
+		`INSERT INTO categories (restaurant_id, name, description)
+		 VALUES ($1, $2, $3)
+		 RETURNING id, created_at, updated_at`,
+		c.RestaurantID, c.Name, c.Description,
+	).Scan(&c.ID, &c.CreatedAt, &c.UpdatedAt)
+
+	if err != nil {
+		return model.Category{}, err
+	}
+
+	return c, nil
+}
+
+// Получить по ID
+func (s *PostgresCategoryStorage) GetByID(id int64) (*model.Category, error) {
+	var c model.Category
+
+	err := s.db.QueryRow(context.Background(),
+		`SELECT id, restaurant_id, name, description, created_at, updated_at
+		 FROM categories
+		 WHERE id=$1`,
+		id,
+	).Scan(&c.ID, &c.RestaurantID, &c.Name, &c.Description, &c.CreatedAt, &c.UpdatedAt)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &c, nil
+}
+
+// Получить все категории ресторана
+func (s *PostgresCategoryStorage) GetByRestaurant(restaurantID int64) ([]model.Category, error) {
+	rows, err := s.db.Query(context.Background(),
+		`SELECT id, restaurant_id, name, description, created_at, updated_at
+		 FROM categories
+		 WHERE restaurant_id=$1`,
+		restaurantID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var categories []model.Category
+
+	for rows.Next() {
+		var c model.Category
+		if err := rows.Scan(&c.ID, &c.RestaurantID, &c.Name, &c.Description, &c.CreatedAt, &c.UpdatedAt); err != nil {
+			return nil, err
+		}
+		categories = append(categories, c)
+	}
+
+	return categories, nil
+}
+
+// Обновить категорию
+func (s *PostgresCategoryStorage) Update(c model.Category) (*model.Category, error) {
+	_, err := s.db.Exec(context.Background(),
+		`UPDATE categories
+		 SET name=$1, description=$2, updated_at=NOW()
+		 WHERE id=$3`,
+		c.Name, c.Description, c.ID,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &c, nil
+}
+
+// Удалить категорию
+func (s *PostgresCategoryStorage) Delete(id int64) error {
+	_, err := s.db.Exec(context.Background(),
+		`DELETE FROM categories WHERE id=$1`,
+		id,
+	)
+	return err
+}
+</file>
+
+<file path="internal/storage/postgres_user_storage.go">
+package storage
+
+import (
+	"context"
+
+	"food-probnik/internal/model"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// ===============================
+// Интерфейс (ВАЖНО)
+// ===============================
+
+type UserStorage interface {
+	Create(user model.User) (model.User, error)
+	GetByEmail(email string) (*model.User, error)
+}
+
+// ===============================
+// Реализация Postgres
+// ===============================
+
+type PostgresUserStorage struct {
+	pool *pgxpool.Pool
+}
+
+func NewPostgresUserStorage(pool *pgxpool.Pool) *PostgresUserStorage {
+	return &PostgresUserStorage{pool: pool}
+}
+
+func (s *PostgresUserStorage) Create(user model.User) (model.User, error) {
+	query := `
+		INSERT INTO users (email, password_hash)
+		VALUES ($1, $2)
+		RETURNING id
+	`
+
+	err := s.pool.QueryRow(
+		context.Background(),
+		query,
+		user.Email,
+		user.PasswordHash,
+	).Scan(&user.ID)
+
+	if err != nil {
+		return model.User{}, err
+	}
+
+	return user, nil
+}
+
+func (s *PostgresUserStorage) GetByEmail(email string) (*model.User, error) {
+	query := `
+		SELECT id, email, password_hash
+		FROM users
+		WHERE email = $1
+	`
+
+	var user model.User
+
+	err := s.pool.QueryRow(
+		context.Background(),
+		query,
+		email,
+	).Scan(&user.ID, &user.Email, &user.PasswordHash)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &user, nil
+}
+</file>
+
+<file path="internal/storage/postgres.go">
+package storage
+
+import (
+	"context"
+	"fmt"
+
+	"food-probnik/internal/config"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func NewPostgresPool(cfg *config.Config) (*pgxpool.Pool, error) {
+
+	dsn := fmt.Sprintf(
+		"postgres://%s:%s@%s:%s/%s",
+		cfg.DBUser,
+		cfg.DBPassword,
+		cfg.DBHost,
+		cfg.DBPort,
+		cfg.DBName,
+	)
+
+	pool, err := pgxpool.New(context.Background(), dsn)
+	if err != nil {
+		return nil, err
+	}
+
+	err = pool.Ping(context.Background())
+	if err != nil {
+		return nil, err
+	}
+
+	fmt.Println("✅ Connected to PostgreSQL")
+
+	return pool, nil
+}
+</file>
+
+<file path="internal/storage/product.go">
+package storage
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"food-probnik/internal/model"
+)
+
+// ProductStorage - работа с продуктами
+type ProductStorage struct {
+	db *pgxpool.Pool // 👈 ВАЖНО: используем твой реальный тип
+}
+
+// NewProductStorage - конструктор
+func NewProductStorage(db *pgxpool.Pool) *ProductStorage {
+	return &ProductStorage{db: db}
+}
+
+// Create - создать продукт
+func (s *ProductStorage) Create(ctx context.Context, product model.Product) (int, error) {
+	query := `
+		INSERT INTO products (name, description, price, category_id)
+		VALUES ($1, $2, $3, $4)
+		RETURNING id
+	`
+
+	var id int
+
+	err := s.db.QueryRow(ctx, query,
+		product.Name,
+		product.Description,
+		product.Price,
+		product.CategoryID,
+	).Scan(&id)
+
+	return id, err
+}
+
+// GetByID - получить продукт (важно для корзины)
+func (s *ProductStorage) GetByID(ctx context.Context, id int) (*model.Product, error) {
+	query := `
+		SELECT id, name, description, price, category_id, created_at
+		FROM products
+		WHERE id = $1
+	`
+
+	var p model.Product
+
+	err := s.db.QueryRow(ctx, query, id).Scan(
+		&p.ID,
+		&p.Name,
+		&p.Description,
+		&p.Price,
+		&p.CategoryID,
+		&p.CreatedAt,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &p, nil
+}
+
+// GetByCategory - список товаров категории
+func (s *ProductStorage) GetByCategory(ctx context.Context, categoryID int) ([]model.Product, error) {
+	query := `
+		SELECT id, name, description, price, category_id, created_at
+		FROM products
+		WHERE category_id = $1
+	`
+
+	rows, err := s.db.Query(ctx, query, categoryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var products []model.Product
+
+	for rows.Next() {
+		var p model.Product
+
+		if err := rows.Scan(
+			&p.ID,
+			&p.Name,
+			&p.Description,
+			&p.Price,
+			&p.CategoryID,
+			&p.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+
+		products = append(products, p)
+	}
+
+	return products, nil
+}
+</file>
+
+<file path="internal/storage/redis.go">
+package storage
+
+import (
+	"context"
+
+	"github.com/redis/go-redis/v9"
+)
+
+// RedisClient - обертка над redis
+type RedisClient struct {
+	Client *redis.Client
+}
+
+// NewRedisClient - создание клиента
+func NewRedisClient(addr string) *RedisClient {
+	rdb := redis.NewClient(&redis.Options{
+		Addr: addr, // например localhost:6379
+	})
+
+	return &RedisClient{Client: rdb}
+}
+
+// Ping - проверка соединения (можно дернуть в main)
+func (r *RedisClient) Ping(ctx context.Context) error {
+	return r.Client.Ping(ctx).Err()
+}
+</file>
+
+<file path="internal/auth/jwt.go">
+package auth
+
+import (
+	"time"
+	"os"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+// Секретный ключ (в проде хранить в ENV)
+var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
+
+// Генерация токена
+func GenerateToken(userID int64) (string, error) {
+	claims := jwt.MapClaims{
+		"user_id": userID,               // id пользователя
+		"exp":     time.Now().Add(24 * time.Hour).Unix(), // срок жизни 24ч
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	return token.SignedString(jwtSecret)
+}
+
+// Проверка токена
+func ParseToken(tokenString string) (*jwt.Token, error) {
+	return jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
+		// Проверяем алгоритм
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, jwt.ErrTokenSignatureInvalid
+		}
+		return jwtSecret, nil
+	})
+}
+</file>
+
+<file path="internal/dto/pagination.go">
+package dto
+
+type PaginationQuery struct {
+	Page    int    `form:"page"`
+	Limit   int    `form:"limit"`
+	Name    string `form:"name"`
+	Address string `form:"address"`
+	Sort    string `form:"sort"`
+	Order   string `form:"order"`
+}
+</file>
+
+<file path="internal/handler/auth_handler.go">
+package handler
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+	"food-probnik/internal/dto"
+	"food-probnik/internal/service"
+	"food-probnik/internal/auth"
+	"food-probnik/internal/response"  // 👈 ДОБАВЛЕН ИМПОРТ
+)
+
+type AuthHandler struct {
+	svc *service.UserService
+}
+
+func NewAuthHandler(svc *service.UserService) *AuthHandler {
+	return &AuthHandler{svc: svc}
+}
+
+// ---------------------------
+// POST /auth/register
+// ---------------------------
+func (h *AuthHandler) Register(c *gin.Context) {
+	var req dto.RegisterRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	if strings.TrimSpace(req.Email) == "" || strings.TrimSpace(req.Password) == "" {
+		response.Error(c, http.StatusBadRequest, "email and password are required")
+		return
+	}
+
+	user, err := h.svc.Register(req.Email, req.Password)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "could not create user: "+err.Error())
+		return
+	}
+
+	response.Success(c, gin.H{
+		"id":    user.ID,
+		"email": user.Email,
+	})
+}
+
+// ---------------------------
+// POST /auth/login
+// ---------------------------
+func (h *AuthHandler) Login(c *gin.Context) {
+	var req dto.LoginRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	if strings.TrimSpace(req.Email) == "" || strings.TrimSpace(req.Password) == "" {
+		response.Error(c, http.StatusBadRequest, "email and password are required")
+		return
+	}
+
+	user, err := h.svc.Login(req.Email, req.Password)
+	if err != nil {
+		response.Error(c, http.StatusUnauthorized, "invalid email or password")
+		return
+	}
+
+	// 🔐 Генерация JWT
+	token, err := auth.GenerateToken(user.ID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "could not generate token")
+		return
+	}
+
+	response.Success(c, gin.H{
+		"id":    user.ID,
+		"email": user.Email,
+		"token": token,
+	})
+}
+</file>
+
+<file path="internal/model/user.go">
+package model
+
+type User struct {
+	ID           int64
+	Email        string
+	PasswordHash string
+}
+</file>
+
+<file path="internal/response/response.go">
+package response
+
+import (
+	"net/http"
+	"food-probnik/internal/app_error"
+
+	"github.com/gin-gonic/gin"
+)
+
+type Response struct {
+	Data  interface{} `json:"data"`
+	Error string      `json:"error"`
+}
+
+type Meta struct {
+	Page  int `json:"page"`
+	Limit int `json:"limit"`
+	Total int `json:"total"`
+}
+
+func Success(c *gin.Context, data interface{}) {
+	c.JSON(200, Response{
+		Data:  data,
+		Error: "",
+	})
+}
+// ✨ Новый helper для ответов с пагинацией
+func SuccessWithMeta(c *gin.Context, data interface{}, meta Meta) {
+	c.JSON(http.StatusOK, gin.H{
+		"data":  data,
+		"meta":  meta,
+		"error": "",
+	})
+}
+
+func Error(c *gin.Context, status int, message string) {
+	c.JSON(status, Response{
+		Data:  nil,
+		Error: message,
+	})
+}
+
+func HandleError(c *gin.Context, err error) {
+
+	appErr, ok := err.(*app_error.AppError)
+
+	if ok {
+		Error(c, appErr.Status, appErr.Message)
+		return
+	}
+
+	Error(c, 500, "internal server error")
+}
+</file>
+
+<file path="internal/auth/middleware.go">
+package auth
+
+import (
+	"net/http"
+	"strings"
+	"fmt"
+
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+func JWTMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		authHeader := c.GetHeader("Authorization")
+		if authHeader == "" {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Authorization header missing"})
+			c.Abort()
+			return
+		}
+
+		parts := strings.Split(authHeader, " ")
+		if len(parts) != 2 || parts[0] != "Bearer" {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid Authorization header"})
+			c.Abort()
+			return
+		}
+
+		tokenString := parts[1]
+
+		token, err := ParseToken(tokenString)
+		if err != nil || !token.Valid {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
+			c.Abort()
+			return
+		}
+
+		// ✅ Достаём user_id как int64
+		claims, ok := token.Claims.(jwt.MapClaims)
+		if !ok {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token claims"})
+			c.Abort()
+			return
+		}
+
+		userIDFloat, ok := claims["user_id"].(float64)
+		if !ok {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user_id in token"})
+			c.Abort()
+			return
+		}
+
+		// приводим к int (ВАЖНО)
+		userID := int(userIDFloat)
+
+		// сохраняем в контекст
+		c.Set("user_id", userID)
+		fmt.Println("JWT user_id:", userID)
+
+		c.Next()
+		
+	}
+}
+</file>
+
+<file path="internal/handler/router.go">
+package handler
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"food-probnik/internal/middleware"
+	"food-probnik/internal/auth"
+)
+
+// SetupRouter создаёт роутер и регистрирует все маршруты
+func SetupRouter(
+	restaurantHandler *RestaurantHandler,
+	categoryHandler *CategoryHandler,
+	authHandler *AuthHandler,
+	cartHandler *CartHandler,
+	productHandler *ProductHandler, 
+	orderHandler *OrderHandler,// 👈 1. ДОБАВЛЕНО: новый аргумент
+) *gin.Engine {
+
+	r := gin.New()
+
+	// -----------------------------
+	// middleware
+	// -----------------------------
+
+	r.Use(middleware.Recovery())
+	r.Use(middleware.RequestID())
+	r.Use(middleware.Logger())
+
+	// -----------------------------
+	// главная страница
+	// -----------------------------
+
+	r.GET("/", func(c *gin.Context) {
+		c.String(200, "Главная страница нашего сервиса доставки еды")
+	})
+
+	// -----------------------------
+	// API
+	// -----------------------------
+
+	api := r.Group("/api")
+
+	v1 := api.Group("/v1")
+
+	// -----------------------------
+	// AUTH (публичные маршруты)
+	// -----------------------------
+
+	authRoutes := v1.Group("/auth")
+	{
+		authRoutes.POST("/register", authHandler.Register)
+		authRoutes.POST("/login", authHandler.Login)
+	}
+
+	// -----------------------------
+	// Публичные рестораны
+	// -----------------------------
+
+	restaurants := v1.Group("/restaurants")
+	{
+		restaurants.GET("", restaurantHandler.GetRestaurants)
+		restaurants.GET("/:id", restaurantHandler.GetRestaurantByID)
+	}
+
+	// -----------------------------
+	// Защищённые маршруты
+	// -----------------------------
+
+	protected := v1.Group("/")
+	protected.Use(auth.JWTMiddleware())
+	{
+		protected.POST("/restaurants", restaurantHandler.CreateRestaurant)
+		protected.PUT("/restaurants/:id", restaurantHandler.UpdateRestaurant)
+		protected.DELETE("/restaurants/:id", restaurantHandler.DeleteRestaurant)
+
+		protected.POST("/categories", categoryHandler.Create)
+
+		protected.POST("/cart", cartHandler.AddToCart)
+		protected.GET("/cart", cartHandler.GetCart)
+		protected.DELETE("/cart/item/:id", cartHandler.RemoveItem)
+		protected.DELETE("/cart", cartHandler.ClearCart)
+		
+		// 👇 2. ДОБАВЛЕНО: защищённый роут для создания продукта
+		protected.POST("/products", productHandler.Create)
+		// создание заказа
+		protected.POST("/orders", orderHandler.CreateOrder)
+		protected.GET("/orders", orderHandler.GetOrders)
+		protected.GET("/orders/:id", orderHandler.GetOrderByID)
+		protected.PATCH("/orders/:id/status", orderHandler.UpdateStatus)
+	}
+
+	// -----------------------------
+	// категории ресторана
+	// -----------------------------
+
+	v1.GET("/restaurants/:id/categories", categoryHandler.GetByRestaurant)
+	
+	// 👇 3. ДОБАВЛЕНО: публичный роут для продуктов по категории
+	v1.GET("/categories/:id/products", productHandler.GetByCategory)
+
+	return r
+}
+</file>
+
+<file path="internal/model/restaurant.go">
+package model
+
+type Restaurant struct {
+	ID      int64
+	Name    string
+	Address string
+	UserID  int64
+}
+</file>
+
+<file path="go.mod">
+module food-probnik
+
+go 1.24.4
+
+require (
+	github.com/gin-gonic/gin v1.11.0
+	github.com/jackc/pgx/v5 v5.8.0
+)
+
+require (
+	github.com/bytedance/sonic v1.14.0 // indirect
+	github.com/bytedance/sonic/loader v0.3.0 // indirect
+	github.com/cespare/xxhash/v2 v2.3.0 // indirect
+	github.com/cloudwego/base64x v0.1.6 // indirect
+	github.com/dgryski/go-rendezvous v0.0.0-20200823014737-9f7001d12a5f // indirect
+	github.com/gabriel-vasile/mimetype v1.4.8 // indirect
+	github.com/gin-contrib/sse v1.1.0 // indirect
+	github.com/go-playground/locales v0.14.1 // indirect
+	github.com/go-playground/universal-translator v0.18.1 // indirect
+	github.com/go-playground/validator/v10 v10.27.0 // indirect
+	github.com/goccy/go-json v0.10.2 // indirect
+	github.com/goccy/go-yaml v1.18.0 // indirect
+	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
+	github.com/google/uuid v1.6.0 // indirect
+	github.com/jackc/pgpassfile v1.0.0 // indirect
+	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
+	github.com/jackc/puddle/v2 v2.2.2 // indirect
+	github.com/joho/godotenv v1.5.1 // indirect
+	github.com/json-iterator/go v1.1.12 // indirect
+	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
+	github.com/leodido/go-urn v1.4.0 // indirect
+	github.com/mattn/go-isatty v0.0.20 // indirect
+	github.com/modern-go/concurrent v0.0.0-20180228061459-e0a39a4cb421 // indirect
+	github.com/modern-go/reflect2 v1.0.2 // indirect
+	github.com/pelletier/go-toml/v2 v2.2.4 // indirect
+	github.com/quic-go/qpack v0.5.1 // indirect
+	github.com/quic-go/quic-go v0.54.0 // indirect
+	github.com/redis/go-redis/v9 v9.18.0 // indirect
+	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
+	github.com/ugorji/go/codec v1.3.0 // indirect
+	go.uber.org/atomic v1.11.0 // indirect
+	go.uber.org/mock v0.5.0 // indirect
+	golang.org/x/arch v0.20.0 // indirect
+	golang.org/x/crypto v0.48.0 // indirect
+	golang.org/x/mod v0.32.0 // indirect
+	golang.org/x/net v0.49.0 // indirect
+	golang.org/x/sync v0.19.0 // indirect
+	golang.org/x/sys v0.41.0 // indirect
+	golang.org/x/text v0.34.0 // indirect
+	golang.org/x/tools v0.41.0 // indirect
+	google.golang.org/protobuf v1.36.9 // indirect
+)
+</file>
+
+<file path="internal/service/restaurant_service.go">
+package service
+
+import (
+	"errors"
+	"food-probnik/internal/model"
+	"food-probnik/internal/storage"
+)
+
+var (
+	ErrNotFound  = errors.New("restaurant not found")
+	ErrForbidden = errors.New("action forbidden: user is not the owner")
+)
+
+type RestaurantService struct {
+	storage storage.RestaurantStorage
+}
+
+func NewRestaurantService(storage storage.RestaurantStorage) *RestaurantService {
+	return &RestaurantService{storage: storage}
+}
+
+func (s *RestaurantService) GetAll(
+	limit int,
+	offset int,
+	name string,
+	address string,
+	sort string,
+	order string,
+) ([]model.Restaurant, int, error) {
+
+	return s.storage.GetAll(limit, offset, name, address, sort, order)
+}
+
+func (s *RestaurantService) GetByID(id int64) (*model.Restaurant, error) {
+	r, err := s.storage.GetByID(id)
+	if err != nil || r == nil {
+		return nil, ErrNotFound
+	}
+	return r, nil
+}
+
+func (s *RestaurantService) Create(name, address string, userID int64) (model.Restaurant, error) {
+	return s.storage.Create(model.Restaurant{
+		Name:   name,
+		Address: address,
+		UserID: userID,
+	})
+}
+
+func (s *RestaurantService) Update(id int64, name, address string, userID int64) (*model.Restaurant, error) {
+	r, err := s.storage.GetByID(id)
+	if err != nil || r == nil {
+		return nil, ErrNotFound
+	}
+
+	if r.UserID != userID {
+		return nil, ErrForbidden
+	}
+
+	r.Name = name
+	r.Address = address
+	return s.storage.Update(*r)
+}
+
+func (s *RestaurantService) Delete(id, userID int64) error {
+	r, err := s.storage.GetByID(id)
+	if err != nil || r == nil {
+		return ErrNotFound
+	}
+
+	if r.UserID != userID {
+		return ErrForbidden
+	}
+
+	return s.storage.Delete(id)
+}
+</file>
+
+<file path="internal/storage/postgres_restaurant_storage.go">
+package storage
+
+import (
+	"context"
+	"food-probnik/internal/model"
+	"strconv"
+	"strings"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type PostgresRestaurantStorage struct {
+	db *pgxpool.Pool
+}
+
+func NewPostgresRestaurantStorage(db *pgxpool.Pool) *PostgresRestaurantStorage {
+	return &PostgresRestaurantStorage{db: db}
+}
+
+// Получить все рестораны
+func (s *PostgresRestaurantStorage) GetAll(
+	limit, offset int,
+	name, address, sort, order string,
+) ([]model.Restaurant, int, error) {
+
+	query := `
+		SELECT id, name, address, user_id
+		FROM restaurants
+		WHERE 1=1
+	`
+
+	args := []interface{}{}
+	argID := 1
+
+	// 🔍 фильтр по имени
+	if name != "" {
+		query += " AND name ILIKE $" + strconv.Itoa(argID)
+		args = append(args, "%"+name+"%")
+		argID++
+	}
+
+	// 🔍 фильтр по адресу
+	if address != "" {
+		query += " AND address ILIKE $" + strconv.Itoa(argID)
+		args = append(args, "%"+address+"%")
+		argID++
+	}
+
+	// 🔽 СОРТИРОВКА (безопасная!)
+	allowedSortFields := map[string]string{
+		"id":      "id",
+		"name":    "name",
+		"address": "address",
+	}
+
+	sortField, ok := allowedSortFields[sort]
+	if !ok {
+		sortField = "id"
+	}
+
+	orderUpper := strings.ToUpper(order)
+	if orderUpper != "ASC" && orderUpper != "DESC" {
+		orderUpper = "ASC"
+	}
+
+	query += " ORDER BY " + sortField + " " + orderUpper
+
+	// 📄 pagination
+	query += " LIMIT $" + strconv.Itoa(argID)
+	args = append(args, limit)
+	argID++
+
+	query += " OFFSET $" + strconv.Itoa(argID)
+	args = append(args, offset)
+
+	rows, err := s.db.Query(context.Background(), query, args...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var restaurants []model.Restaurant
+
+	for rows.Next() {
+		var r model.Restaurant
+		err := rows.Scan(&r.ID, &r.Name, &r.Address, &r.UserID)
+		if err != nil {
+			return nil, 0, err
+		}
+		restaurants = append(restaurants, r)
+	}
+
+	// 🔢 COUNT (с теми же фильтрами)
+	countQuery := `
+		SELECT COUNT(*) FROM restaurants WHERE 1=1
+	`
+
+	countArgs := []interface{}{}
+	argID = 1
+
+	if name != "" {
+		countQuery += " AND name ILIKE $" + strconv.Itoa(argID)
+		countArgs = append(countArgs, "%"+name+"%")
+		argID++
+	}
+
+	if address != "" {
+		countQuery += " AND address ILIKE $" + strconv.Itoa(argID)
+		countArgs = append(countArgs, "%"+address+"%")
+	}
+
+	var total int
+	err = s.db.QueryRow(context.Background(), countQuery, countArgs...).Scan(&total)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return restaurants, total, nil
+}
+
+func (s *PostgresRestaurantStorage) GetByID(id int64) (*model.Restaurant, error) {
+
+	row := s.db.QueryRow(
+		context.Background(),
+		`SELECT id, name, address, user_id
+		 FROM restaurants
+		 WHERE id=$1`,
+		id,
+	)
+
+	var r model.Restaurant
+
+	err := row.Scan(&r.ID, &r.Name, &r.Address, &r.UserID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &r, nil
+}
+
+func (s *PostgresRestaurantStorage) Create(r model.Restaurant) (model.Restaurant, error) {
+	err := s.db.QueryRow(context.Background(),
+		"INSERT INTO restaurants (name, address, user_id) VALUES ($1, $2, $3) RETURNING id",
+		r.Name, r.Address, r.UserID,
+	).Scan(&r.ID)
+	if err != nil {
+		return model.Restaurant{}, err
+	}
+	return r, nil
+}
+
+func (s *PostgresRestaurantStorage) Update(r model.Restaurant) (*model.Restaurant, error) {
+	_, err := s.db.Exec(context.Background(),
+		"UPDATE restaurants SET name=$1, address=$2 WHERE id=$3",
+		r.Name, r.Address, r.ID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &r, nil
+}
+
+func (s *PostgresRestaurantStorage) Delete(id int64) error {
+	_, err := s.db.Exec(context.Background(), "DELETE FROM restaurants WHERE id=$1", id)
+	return err
+}
+</file>
+
+<file path="internal/storage/restaurant_storage.go">
+package storage
+
+import "food-probnik/internal/model"
+
+type RestaurantStorage interface {
+	GetAll(limit, offset int, name, address, sort, order string) ([]model.Restaurant, int, error)
+	GetByID(id int64) (*model.Restaurant, error)
+	Create(r model.Restaurant) (model.Restaurant, error)
+	Update(r model.Restaurant) (*model.Restaurant, error)
+	Delete(id int64) error
+}
+</file>
+
+<file path="cmd/app/main.go">
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"food-probnik/internal/config"
+	"food-probnik/internal/handler"
+	"food-probnik/internal/service"
+	"food-probnik/internal/storage"
+)
+
+func main() {
+
+	// -----------------------------
+	// Загрузка конфигурации (.env)
+	// -----------------------------
+	cfg := config.LoadConfig()
+
+	pool, err := storage.NewPostgresPool(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	log.Println("✅ Connected to PostgreSQL")
+
+	// -----------------------------
+	// Подключение Redis
+	// -----------------------------
+	redisClient := storage.NewRedisClient(cfg.RedisAddr)
+
+	if err := redisClient.Ping(context.Background()); err != nil {
+		log.Fatalf("❌ Redis error: %v", err)
+	}
+
+	log.Println("✅ Connected to Redis")
+
+	// -----------------------------
+	// Storages
+	// -----------------------------
+	restaurantStorage := storage.NewPostgresRestaurantStorage(pool)
+	categoryStorage := storage.NewPostgresCategoryStorage(pool)
+	userStorage := storage.NewPostgresUserStorage(pool)
+	productStorage := storage.NewProductStorage(pool)
+	orderStorage := storage.NewOrderStorage(pool)
+
+	cartStorage := storage.NewCartStorage(redisClient)
+
+	// -----------------------------
+	// Services
+	// -----------------------------
+	restaurantService := service.NewRestaurantService(restaurantStorage)
+	categoryService := service.NewCategoryService(categoryStorage, restaurantStorage)
+	userService := service.NewUserService(userStorage)
+	productService := service.NewProductService(productStorage)
+
+	cartService := service.NewCartService(cartStorage, productService)
+	orderService := service.NewOrderService(orderStorage, cartStorage, productService)
+
+	// -----------------------------
+	// Handlers
+	// -----------------------------
+	restaurantHandler := handler.NewRestaurantHandler(restaurantService)
+	categoryHandler := handler.NewCategoryHandler(categoryService)
+	authHandler := handler.NewAuthHandler(userService)
+	productHandler := handler.NewProductHandler(productService)
+	orderHandler := handler.NewOrderHandler(orderService)
+	cartHandler := handler.NewCartHandler(cartService)
+
+	// -----------------------------
+	// Router
+	// -----------------------------
+	router := handler.SetupRouter(
+		restaurantHandler,
+		categoryHandler,
+		authHandler,
+		cartHandler,
+		productHandler,
+		orderHandler,
+	)
+
+	server := &http.Server{
+		Addr:    ":8080",
+		Handler: router,
+	}
+
+	// -----------------------------
+	// Запуск сервера
+	// -----------------------------
+	go func() {
+		log.Println("🚀 Server started on :8080")
+
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("server error: %v", err)
+		}
+	}()
+
+	// -----------------------------
+	// Graceful Shutdown
+	// -----------------------------
+	quit := make(chan os.Signal, 1)
+
+	signal.Notify(
+		quit,
+		syscall.SIGINT,
+		syscall.SIGTERM,
+	)
+
+	<-quit
+
+	log.Println("🛑 Shutting down server...")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// корректно закрываем HTTP сервер
+	if err := server.Shutdown(ctx); err != nil {
+		log.Fatalf("server shutdown failed: %v", err)
+	}
+
+	// закрываем PostgreSQL
+	pool.Close()
+
+	// закрываем Redis
+	if err := redisClient.Close(); err != nil {
+		log.Println("redis close error:", err)
+	}
+
+	log.Println("✅ Server exited properly")
+}
+</file>
+
+<file path="internal/handler/restaurant_handler.go">
+package handler
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+
+	"food-probnik/internal/dto"
+	"food-probnik/internal/response"
+	"food-probnik/internal/service"
+
+	"github.com/gin-gonic/gin"
+)
+
+type RestaurantHandler struct {
+	svc *service.RestaurantService
+}
+
+func NewRestaurantHandler(svc *service.RestaurantService) *RestaurantHandler {
+	return &RestaurantHandler{svc: svc}
+}
+
+// GET /restaurants
+func (h *RestaurantHandler) GetRestaurants(c *gin.Context) {
+
+	var query dto.PaginationQuery
+
+	if err := c.ShouldBindQuery(&query); err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid query params")
+		return
+	}
+
+	// значения по умолчанию
+	if query.Page <= 0 {
+		query.Page = 1
+	}
+
+	if query.Limit <= 0 {
+		query.Limit = 10
+	}
+
+	// 🔥 защита (production best practice)
+	if query.Limit > 100 {
+		query.Limit = 100
+	}
+
+	// считаем offset
+	offset := (query.Page - 1) * query.Limit
+
+restaurants, total, err := h.svc.GetAll(
+	query.Limit,
+	offset,
+	query.Name,
+	query.Address,
+	query.Sort,
+	query.Order,
+)
+
+	// получаем данные + total
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "failed to fetch restaurants")
+		return
+	}
+
+	// собираем meta
+	meta := response.Meta{
+		Page:  query.Page,
+		Limit: query.Limit,
+		Total: total,
+	}
+
+	// возвращаем новый формат
+	response.SuccessWithMeta(c, restaurants, meta)
+}
+
+// GET /restaurants/:id
+func (h *RestaurantHandler) GetRestaurantByID(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid id format")
+		return
+	}
+
+	r, err := h.svc.GetByID(id)
+	if err != nil {
+		response.Error(c, http.StatusNotFound, "restaurant not found")
+		return
+	}
+
+	response.Success(c, r)
+}
+
+// POST /restaurants
+func (h *RestaurantHandler) CreateRestaurant(c *gin.Context) {
+	userIDValue, exists := c.Get("user_id")
+	if !exists {
+		response.Error(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	userID, ok := userIDValue.(int64)
+	if !ok {
+		response.Error(c, http.StatusInternalServerError, "invalid user id type")
+		return
+	}
+
+	var req dto.CreateRestaurantRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid request body: "+err.Error())
+		return
+	}
+
+	if strings.TrimSpace(req.Name) == "" || strings.TrimSpace(req.Address) == "" {
+		response.Error(c, http.StatusBadRequest, "name and address are required")
+		return
+	}
+
+	r, err := h.svc.Create(req.Name, req.Address, userID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "failed to create restaurant: "+err.Error())
+		return
+	}
+
+	response.Success(c, r)
+}
+
+// PUT /restaurants/:id
+func (h *RestaurantHandler) UpdateRestaurant(c *gin.Context) {
+	userIDValue, exists := c.Get("user_id")
+	if !exists {
+		response.Error(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	userID, ok := userIDValue.(int64)
+	if !ok {
+		response.Error(c, http.StatusInternalServerError, "invalid user id type")
+		return
+	}
+
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid restaurant id format")
+		return
+	}
+
+	var req dto.UpdateRestaurantRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	if strings.TrimSpace(req.Name) == "" || strings.TrimSpace(req.Address) == "" {
+		response.Error(c, http.StatusBadRequest, "name and address are required")
+		return
+	}
+
+	r, err := h.svc.Update(id, req.Name, req.Address, userID)
+	if err != nil {
+		if err == service.ErrForbidden {
+			response.Error(c, http.StatusForbidden, "you are not the owner of this restaurant")
+			return
+		}
+		response.Error(c, http.StatusNotFound, "restaurant not found")
+		return
+	}
+
+	response.Success(c, r)
+}
+
+// DELETE /restaurants/:id
+func (h *RestaurantHandler) DeleteRestaurant(c *gin.Context) {
+	userIDValue, exists := c.Get("user_id")
+	if !exists {
+		response.Error(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	userID, ok := userIDValue.(int64)
+	if !ok {
+		response.Error(c, http.StatusInternalServerError, "invalid user id type")
+		return
+	}
+
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "invalid restaurant id format")
+		return
+	}
+
+	err = h.svc.Delete(id, userID)
+	if err != nil {
+		if err == service.ErrForbidden {
+			response.Error(c, http.StatusForbidden, "you are not the owner of this restaurant")
+			return
+		}
+		response.Error(c, http.StatusNotFound, "restaurant not found")
+		return
+	}
+
+	response.Success(c, gin.H{"message": "restaurant deleted successfully"})
+}
+</file>
+
+</files>

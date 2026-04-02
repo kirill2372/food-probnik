@@ -4,19 +4,27 @@ import (
 	"context"
 	"fmt"
 
+	"food-probnik/internal/config"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func NewPostgresPool() (*pgxpool.Pool, error) {
-	// ⚠️ Если пароль другой — измени его здесь
-	dsn := "postgres://postgres:postgres@localhost:5432/food_probnik"
+func NewPostgresPool(cfg *config.Config) (*pgxpool.Pool, error) {
+
+	dsn := fmt.Sprintf(
+		"postgres://%s:%s@%s:%s/%s",
+		cfg.DBUser,
+		cfg.DBPassword,
+		cfg.DBHost,
+		cfg.DBPort,
+		cfg.DBName,
+	)
 
 	pool, err := pgxpool.New(context.Background(), dsn)
 	if err != nil {
 		return nil, err
 	}
 
-	// Проверяем подключение
 	err = pool.Ping(context.Background())
 	if err != nil {
 		return nil, err

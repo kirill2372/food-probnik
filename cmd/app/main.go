@@ -3,7 +3,13 @@ package main
 import (
 	"context"
 	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
+	"food-probnik/internal/config"
 	"food-probnik/internal/handler"
 	"food-probnik/internal/service"
 	"food-probnik/internal/storage"
@@ -12,10 +18,11 @@ import (
 func main() {
 
 	// -----------------------------
-	// Подключение к PostgreSQL
+	// Загрузка конфигурации (.env)
 	// -----------------------------
+	cfg := config.LoadConfig()
 
-	pool, err := storage.NewPostgresPool()
+	pool, err := storage.NewPostgresPool(cfg)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -23,12 +30,10 @@ func main() {
 	log.Println("✅ Connected to PostgreSQL")
 
 	// -----------------------------
-	// Подключение к Redis
+	// Подключение Redis
 	// -----------------------------
+	redisClient := storage.NewRedisClient(cfg.RedisAddr)
 
-	redisClient := storage.NewRedisClient("127.0.0.1:6379")
-
-	// ❗ ВАЖНО: Ping уже возвращает error, без .Err()
 	if err := redisClient.Ping(context.Background()); err != nil {
 		log.Fatalf("❌ Redis error: %v", err)
 	}
@@ -38,62 +43,93 @@ func main() {
 	// -----------------------------
 	// Storages
 	// -----------------------------
-
 	restaurantStorage := storage.NewPostgresRestaurantStorage(pool)
 	categoryStorage := storage.NewPostgresCategoryStorage(pool)
 	userStorage := storage.NewPostgresUserStorage(pool)
 	productStorage := storage.NewProductStorage(pool)
 	orderStorage := storage.NewOrderStorage(pool)
 
-	// ✅ CartStorage (Redis)
 	cartStorage := storage.NewCartStorage(redisClient)
 
 	// -----------------------------
 	// Services
 	// -----------------------------
-
 	restaurantService := service.NewRestaurantService(restaurantStorage)
 	categoryService := service.NewCategoryService(categoryStorage, restaurantStorage)
 	userService := service.NewUserService(userStorage)
 	productService := service.NewProductService(productStorage)
-	orderService := service.NewOrderService(orderStorage, cartStorage, productService)
 
-	// ✅ CartService
 	cartService := service.NewCartService(cartStorage, productService)
+	orderService := service.NewOrderService(orderStorage, cartStorage, productService)
 
 	// -----------------------------
 	// Handlers
 	// -----------------------------
-
 	restaurantHandler := handler.NewRestaurantHandler(restaurantService)
 	categoryHandler := handler.NewCategoryHandler(categoryService)
 	authHandler := handler.NewAuthHandler(userService)
 	productHandler := handler.NewProductHandler(productService)
 	orderHandler := handler.NewOrderHandler(orderService)
-
-	// ✅ CartHandler
 	cartHandler := handler.NewCartHandler(cartService)
 
 	// -----------------------------
 	// Router
 	// -----------------------------
-
 	router := handler.SetupRouter(
 		restaurantHandler,
 		categoryHandler,
 		authHandler,
 		cartHandler,
 		productHandler,
-		orderHandler, // 👈 ДОБАВИЛИ
+		orderHandler,
 	)
 
-	log.Println("🚀 Server started on :8080")
+	server := &http.Server{
+		Addr:    ":8080",
+		Handler: router,
+	}
 
 	// -----------------------------
 	// Запуск сервера
 	// -----------------------------
+	go func() {
+		log.Println("🚀 Server started on :8080")
 
-	if err := router.Run(":8080"); err != nil {
-		log.Fatal(err)
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("server error: %v", err)
+		}
+	}()
+
+	// -----------------------------
+	// Graceful Shutdown
+	// -----------------------------
+	quit := make(chan os.Signal, 1)
+
+	signal.Notify(
+		quit,
+		syscall.SIGINT,
+		syscall.SIGTERM,
+	)
+
+	<-quit
+
+	log.Println("🛑 Shutting down server...")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// корректно закрываем HTTP сервер
+	if err := server.Shutdown(ctx); err != nil {
+		log.Fatalf("server shutdown failed: %v", err)
 	}
+
+	// закрываем PostgreSQL
+	pool.Close()
+
+	// закрываем Redis
+	if err := redisClient.Close(); err != nil {
+		log.Println("redis close error:", err)
+	}
+
+	log.Println("✅ Server exited properly")
 }

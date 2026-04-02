@@ -2,12 +2,13 @@ package auth
 
 import (
 	"time"
+	"os"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
 // Секретный ключ (в проде хранить в ENV)
-var jwtSecret = []byte("supersecretkey")
+var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
 
 // Генерация токена
 func GenerateToken(userID int64) (string, error) {
