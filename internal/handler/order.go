@@ -21,7 +21,17 @@ func NewOrderHandler(service *service.OrderService) *OrderHandler {
 	return &OrderHandler{service: service}
 }
 
-// CreateOrder
+// ---------------------------
+// POST /orders
+// ---------------------------
+// @Summary Создать заказ
+// @Description Создает заказ из корзины
+// @Tags orders
+// @Security BearerAuth
+// @Produce json
+// @Success 201 {object} response.Response
+// @Failure 400 {object} response.Response
+// @Router /orders [post]
 func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	userID := c.GetInt("user_id")
 
@@ -33,7 +43,16 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 
 	response.Success(c, orderID)
 }
-// GetOrders
+// ---------------------------
+// GET /orders
+// ---------------------------
+// @Summary Получить список заказов
+// @Description Возвращает заказы пользователя
+// @Tags orders
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} response.Response
+// @Router /orders [get]
 func (h *OrderHandler) GetOrders(c *gin.Context) {
 	userID := c.GetInt("user_id")
 

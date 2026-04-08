@@ -24,7 +24,19 @@ func NewCartHandler(service *service.CartService) *CartHandler {
 	}
 }
 
-// AddToCart - добавить товар
+// ---------------------------
+// POST /cart/add
+// ---------------------------
+// @Summary Добавить товар в корзину
+// @Description Добавляет продукт в корзину
+// @Tags cart
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param input body dto.AddItemRequest true "Данные корзины"
+// @Success 200 {object} response.Response
+// @Failure 400 {object} response.Response
+// @Router /cart/add [post]
 func (h *CartHandler) AddToCart(c *gin.Context) {
 	userID := c.GetInt("user_id")
 
@@ -48,7 +60,16 @@ func (h *CartHandler) AddToCart(c *gin.Context) {
 	response.Success(c, "item added to cart")
 }
 
-// GetCart - получить корзину
+// ---------------------------
+// GET /cart
+// ---------------------------
+// @Summary Получить корзину
+// @Description Возвращает корзину пользователя
+// @Tags cart
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} response.Response
+// @Router /cart [get]
 func (h *CartHandler) GetCart(c *gin.Context) {
 	userID := c.GetInt("user_id")
 

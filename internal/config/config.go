@@ -20,24 +20,31 @@ type Config struct {
 	JWTSecret string
 }
 
-// LoadConfig загружает .env
+// LoadConfig загружает .env с дефолтными значениями
 func LoadConfig() *Config {
 
-	// загружаем .env файл
-	err := godotenv.Load()
-	if err != nil {
-		log.Println("⚠️ .env file not found")
+	// загружаем .env файл (если есть)
+	if err := godotenv.Load(); err != nil {
+		log.Println("⚠️ .env file not found, using default values")
 	}
 
 	return &Config{
-		DBHost:     os.Getenv("DB_HOST"),
-		DBPort:     os.Getenv("DB_PORT"),
-		DBUser:     os.Getenv("DB_USER"),
-		DBPassword: os.Getenv("DB_PASSWORD"),
-		DBName:     os.Getenv("DB_NAME"),
+		DBHost:     getEnv("DB_HOST", "localhost"),
+		DBPort:     getEnv("DB_PORT", "5432"),
+		DBUser:     getEnv("DB_USER", "postgres"),
+		DBPassword: getEnv("DB_PASSWORD", "postgres"),
+		DBName:     getEnv("DB_NAME", "food_probnik"),
 
-		RedisAddr: os.Getenv("REDIS_ADDR"),
+		RedisAddr: getEnv("REDIS_ADDR", "localhost:6379"),
 
-		JWTSecret: os.Getenv("JWT_SECRET"),
+		JWTSecret: getEnv("JWT_SECRET", "supersecretkey"),
 	}
+}
+
+// getEnv возвращает переменную окружения или дефолтное значение
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
 }

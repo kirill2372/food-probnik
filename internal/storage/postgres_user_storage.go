@@ -5,6 +5,7 @@ import (
 
 	"food-probnik/internal/model"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -50,6 +51,10 @@ func (s *PostgresUserStorage) Create(user model.User) (model.User, error) {
 	return user, nil
 }
 
+// ============================================================
+// ИСПРАВЛЕНО: GetByEmail теперь обрабатывает случай "не найдено"
+// ============================================================
+
 func (s *PostgresUserStorage) GetByEmail(email string) (*model.User, error) {
 	query := `
 		SELECT id, email, password_hash
@@ -66,6 +71,10 @@ func (s *PostgresUserStorage) GetByEmail(email string) (*model.User, error) {
 	).Scan(&user.ID, &user.Email, &user.PasswordHash)
 
 	if err != nil {
+		// 👇 ГЛАВНОЕ: если пользователь не найден — возвращаем nil, nil
+		if err == pgx.ErrNoRows {
+			return nil, nil
+		}
 		return nil, err
 	}
 

@@ -13,14 +13,28 @@ import (
 	"food-probnik/internal/handler"
 	"food-probnik/internal/service"
 	"food-probnik/internal/storage"
-)
 
+    _ "food-probnik/docs"
+)
+// @title API для доставки еды
+// @version 1.0
+// @description Backend сервиса доставки еды
+// @BasePath /api/v1
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
 func main() {
 
 	// -----------------------------
 	// Загрузка конфигурации (.env)
 	// -----------------------------
 	cfg := config.LoadConfig()
+
+	log.Println("📋 Configuration loaded:")
+	log.Printf("   DB_HOST: %s", cfg.DBHost)
+	log.Printf("   DB_PORT: %s", cfg.DBPort)
+	log.Printf("   REDIS_ADDR: %s", cfg.RedisAddr)
 
 	pool, err := storage.NewPostgresPool(cfg)
 	if err != nil {

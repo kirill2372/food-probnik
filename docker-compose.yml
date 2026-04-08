@@ -1,7 +1,4 @@
-
-
 services:
-
   food-postgres:
     image: postgres:15
     container_name: food-postgres
@@ -18,6 +15,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - food-network
 
   food-redis:
     image: redis:7
@@ -26,6 +25,8 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    networks:
+      - food-network
 
   food-backend:
     build:
@@ -39,6 +40,10 @@ services:
       - food-redis
     volumes:
       - .:/app
+    env_file:
+      - .env.docker  # 👈 используем Docker-конфиг
+    networks:
+      - food-network
 
   migrate:
     image: migrate/migrate
@@ -46,6 +51,12 @@ services:
     volumes:
       - ./migrations:/migrations
     entrypoint: ["tail", "-f", "/dev/null"]
+    networks:
+      - food-network
+
+networks:
+  food-network:
+    name: food-network
 
 volumes:
   postgres_data:

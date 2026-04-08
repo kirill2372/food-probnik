@@ -21,6 +21,12 @@ func NewUserService(storage storage.UserStorage) *UserService {
 // Регистрация
 // ---------------------------
 func (s *UserService) Register(email, password string) (model.User, error) {
+	// Проверка: существует ли пользователь?
+	existingUser, _ := s.storage.GetByEmail(email)
+	if existingUser != nil {
+		return model.User{}, errors.New("user already exists")
+	}
+
 	// Хешируем пароль
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -32,6 +38,7 @@ func (s *UserService) Register(email, password string) (model.User, error) {
 		PasswordHash: string(hash),
 	}
 
+	// Создаём пользователя
 	return s.storage.Create(user)
 }
 
@@ -41,6 +48,11 @@ func (s *UserService) Register(email, password string) (model.User, error) {
 func (s *UserService) Login(email, password string) (*model.User, error) {
 	user, err := s.storage.GetByEmail(email)
 	if err != nil {
+		return nil, errors.New("invalid email or password")
+	}
+
+	// 👇 ВАЖНО: проверяем, найден ли пользователь
+	if user == nil {
 		return nil, errors.New("invalid email or password")
 	}
 

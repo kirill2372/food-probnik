@@ -20,7 +20,15 @@ func NewRestaurantHandler(svc *service.RestaurantService) *RestaurantHandler {
 	return &RestaurantHandler{svc: svc}
 }
 
+// ---------------------------
 // GET /restaurants
+// ---------------------------
+// @Summary Получить список ресторанов
+// @Description Возвращает список ресторанов
+// @Tags restaurants
+// @Produce json
+// @Success 200 {object} response.Response
+// @Router /restaurants [get]
 func (h *RestaurantHandler) GetRestaurants(c *gin.Context) {
 
 	var query dto.PaginationQuery
@@ -73,7 +81,17 @@ restaurants, total, err := h.svc.GetAll(
 	response.SuccessWithMeta(c, restaurants, meta)
 }
 
-// GET /restaurants/:id
+// ---------------------------
+// GET /restaurants/{id}
+// ---------------------------
+// @Summary Получить ресторан
+// @Description Возвращает ресторан по ID
+// @Tags restaurants
+// @Produce json
+// @Param id path int true "Restaurant ID"
+// @Success 200 {object} response.Response
+// @Failure 404 {object} response.Response
+// @Router /restaurants/{id} [get]
 func (h *RestaurantHandler) GetRestaurantByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
