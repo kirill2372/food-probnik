@@ -1,8 +1,8 @@
-FROM golang:1.24
+FROM golang:1.25-alpine
 
 WORKDIR /app
 
-# Устанавливаем Air
+# Устанавливаем Air для hot reload
 RUN go install github.com/air-verse/air@v1.52.3
 
 # Копируем зависимости

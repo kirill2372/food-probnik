@@ -13,6 +13,7 @@ import (
 	"food-probnik/internal/handler"
 	"food-probnik/internal/service"
 	"food-probnik/internal/storage"
+	"food-probnik/internal/logger"
 
     _ "food-probnik/docs"
 )
@@ -25,6 +26,13 @@ import (
 // @in header
 // @name Authorization
 func main() {
+err := logger.Init()
+	if err != nil {
+		panic(err)
+	}
+	defer logger.Sync()
+
+	logger.Log.Info("starting server")
 
 	// -----------------------------
 	// Загрузка конфигурации (.env)
