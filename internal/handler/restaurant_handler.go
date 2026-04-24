@@ -91,7 +91,7 @@ restaurants, total, err := h.svc.GetAll(
 // @Param id path int true "Restaurant ID"
 // @Success 200 {object} response.Response
 // @Failure 404 {object} response.Response
-// @Router /restaurants/{id} [get]
+//@Router /restaurants/{id} [get]
 func (h *RestaurantHandler) GetRestaurantByID(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
@@ -108,7 +108,18 @@ func (h *RestaurantHandler) GetRestaurantByID(c *gin.Context) {
 	response.Success(c, r)
 }
 
-// POST /restaurants
+// @Summary Создать ресторан
+// @Description Создаёт новый ресторан (только для авторизованных пользователей)
+// @Tags restaurants
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param input body dto.CreateRestaurantRequest true "Данные ресторана"
+// @Success 200 {object} response.Response
+// @Failure 400 {object} response.Response
+// @Failure 401 {object} response.Response
+// @Failure 403 {object} response.Response
+// @Router /restaurants [post]
 func (h *RestaurantHandler) CreateRestaurant(c *gin.Context) {
 	userIDValue, exists := c.Get("user_id")
 	if !exists {
