@@ -55,6 +55,7 @@ func JWTMiddleware() gin.HandlerFunc {
 
 		// сохраняем в контекст
 		c.Set("user_id", userID)
+		c.Set("role", claims["role"])
 		fmt.Println("JWT user_id:", userID)
 
 		c.Next()

@@ -90,7 +90,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 
 	// 🔐 Генерация JWT
-	token, err := auth.GenerateToken(user.ID)
+	token, err := auth.GenerateToken(user.ID, user.Role)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "could not generate token")
 		return

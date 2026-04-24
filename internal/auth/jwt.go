@@ -1,20 +1,20 @@
 package auth
 
 import (
-	"time"
 	"os"
+	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// Секретный ключ (в проде хранить в ENV)
 var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
 
-// Генерация токена
-func GenerateToken(userID int64) (string, error) {
+func GenerateToken(userID int64, role string) (string, error) {
+
 	claims := jwt.MapClaims{
-		"user_id": userID,               // id пользователя
-		"exp":     time.Now().Add(24 * time.Hour).Unix(), // срок жизни 24ч
+		"user_id": userID,
+		"role":    role,
+		"exp":     time.Now().Add(time.Hour * 72).Unix(),
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -22,13 +22,13 @@ func GenerateToken(userID int64) (string, error) {
 	return token.SignedString(jwtSecret)
 }
 
-// Проверка токена
 func ParseToken(tokenString string) (*jwt.Token, error) {
 	return jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-		// Проверяем алгоритм
+
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, jwt.ErrTokenSignatureInvalid
 		}
+
 		return jwtSecret, nil
 	})
 }

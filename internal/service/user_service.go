@@ -21,24 +21,27 @@ func NewUserService(storage storage.UserStorage) *UserService {
 // Регистрация
 // ---------------------------
 func (s *UserService) Register(email, password string) (model.User, error) {
-	// Проверка: существует ли пользователь?
+
+	// 👉 1. Проверяем, есть ли уже пользователь
 	existingUser, _ := s.storage.GetByEmail(email)
 	if existingUser != nil {
 		return model.User{}, errors.New("user already exists")
 	}
 
-	// Хешируем пароль
+	// 👉 2. Хешируем пароль (безопасность)
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return model.User{}, err
 	}
 
+	// 👉 3. Создаём пользователя
 	user := model.User{
 		Email:        email,
 		PasswordHash: string(hash),
+		Role:         "user", // 🔥 ВОТ ЭТО МЫ ДОБАВИЛИ
 	}
 
-	// Создаём пользователя
+	// 👉 4. Сохраняем в БД
 	return s.storage.Create(user)
 }
 
