@@ -1,6 +1,6 @@
 basePath: /api/v1
 definitions:
-  dto.AddItemRequest:
+  food-probnik_internal_dto.AddItemRequest:
     properties:
       product_id:
         type: integer
@@ -11,7 +11,7 @@ definitions:
     - product_id
     - quantity
     type: object
-  dto.AuthResponse:
+  food-probnik_internal_dto.AuthResponse:
     properties:
       email:
         type: string
@@ -20,12 +20,26 @@ definitions:
       token:
         type: string
     type: object
-  dto.ErrorResponse:
+  food-probnik_internal_dto.CreateRestaurantRequest:
+    properties:
+      address:
+        maxLength: 200
+        minLength: 5
+        type: string
+      name:
+        maxLength: 100
+        minLength: 2
+        type: string
+    required:
+    - address
+    - name
+    type: object
+  food-probnik_internal_dto.ErrorResponse:
     properties:
       error:
         type: string
     type: object
-  dto.LoginRequest:
+  food-probnik_internal_dto.LoginRequest:
     properties:
       email:
         type: string
@@ -35,7 +49,7 @@ definitions:
     - email
     - password
     type: object
-  dto.RegisterRequest:
+  food-probnik_internal_dto.RegisterRequest:
     properties:
       email:
         type: string
@@ -46,7 +60,7 @@ definitions:
     - email
     - password
     type: object
-  response.Response:
+  food-probnik_internal_response.Response:
     properties:
       data: {}
       error:
@@ -69,22 +83,22 @@ paths:
         name: input
         required: true
         schema:
-          $ref: '#/definitions/dto.LoginRequest'
+          $ref: '#/definitions/food-probnik_internal_dto.LoginRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/dto.AuthResponse'
+            $ref: '#/definitions/food-probnik_internal_dto.AuthResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/dto.ErrorResponse'
+            $ref: '#/definitions/food-probnik_internal_dto.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/dto.ErrorResponse'
+            $ref: '#/definitions/food-probnik_internal_dto.ErrorResponse'
       summary: Авторизация пользователя
       tags:
       - auth
@@ -99,22 +113,22 @@ paths:
         name: input
         required: true
         schema:
-          $ref: '#/definitions/dto.RegisterRequest'
+          $ref: '#/definitions/food-probnik_internal_dto.RegisterRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/dto.AuthResponse'
+            $ref: '#/definitions/food-probnik_internal_dto.AuthResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/dto.ErrorResponse'
+            $ref: '#/definitions/food-probnik_internal_dto.ErrorResponse'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/dto.ErrorResponse'
+            $ref: '#/definitions/food-probnik_internal_dto.ErrorResponse'
       summary: Регистрация пользователя
       tags:
       - auth
@@ -127,7 +141,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/response.Response'
+            $ref: '#/definitions/food-probnik_internal_response.Response'
       security:
       - BearerAuth: []
       summary: Получить корзину
@@ -144,18 +158,18 @@ paths:
         name: input
         required: true
         schema:
-          $ref: '#/definitions/dto.AddItemRequest'
+          $ref: '#/definitions/food-probnik_internal_dto.AddItemRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/response.Response'
+            $ref: '#/definitions/food-probnik_internal_response.Response'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/response.Response'
+            $ref: '#/definitions/food-probnik_internal_response.Response'
       security:
       - BearerAuth: []
       summary: Добавить товар в корзину
@@ -170,7 +184,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/response.Response'
+            $ref: '#/definitions/food-probnik_internal_response.Response'
       security:
       - BearerAuth: []
       summary: Получить список заказов
@@ -184,11 +198,11 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/response.Response'
+            $ref: '#/definitions/food-probnik_internal_response.Response'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/response.Response'
+            $ref: '#/definitions/food-probnik_internal_response.Response'
       security:
       - BearerAuth: []
       summary: Создать заказ
@@ -203,8 +217,43 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/response.Response'
+            $ref: '#/definitions/food-probnik_internal_response.Response'
       summary: Получить список ресторанов
+      tags:
+      - restaurants
+    post:
+      consumes:
+      - application/json
+      description: Создаёт новый ресторан (только для авторизованных пользователей)
+      parameters:
+      - description: Данные ресторана
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/food-probnik_internal_dto.CreateRestaurantRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/food-probnik_internal_response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/food-probnik_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/food-probnik_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/food-probnik_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Создать ресторан
       tags:
       - restaurants
   /restaurants/{id}:
@@ -222,11 +271,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/response.Response'
+            $ref: '#/definitions/food-probnik_internal_response.Response'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/response.Response'
+            $ref: '#/definitions/food-probnik_internal_response.Response'
       summary: Получить ресторан
       tags:
       - restaurants
