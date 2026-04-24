@@ -1,3 +1,4 @@
+
 services:
   food-postgres:
     image: postgres:15
@@ -38,10 +39,11 @@ services:
     depends_on:
       - food-postgres
       - food-redis
+      - jaeger   # 👈 добавили зависимость
     volumes:
       - .:/app
     env_file:
-      - .env.docker  # 👈 используем Docker-конфиг
+      - .env.docker
     networks:
       - food-network
 
@@ -51,6 +53,16 @@ services:
     volumes:
       - ./migrations:/migrations
     entrypoint: ["tail", "-f", "/dev/null"]
+    networks:
+      - food-network
+
+  # 👇 ВОТ КУДА НУЖНО БЫЛО ДОБАВИТЬ
+  jaeger:
+    image: jaegertracing/all-in-one:1.54
+    container_name: food-jaeger
+    ports:
+      - "16686:16686" # UI
+      - "4318:4318"   # OTLP HTTP (ВАЖНО для OpenTelemetry)
     networks:
       - food-network
 

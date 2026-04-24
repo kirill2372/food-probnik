@@ -1,8 +1,13 @@
 package handler
 
 import (
-	"github.com/gin-gonic/gin"
+	"context"
+	"net/http"
 
+	"github.com/gin-gonic/gin"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
+	"github.com/jackc/pgx/v5/pgxpool"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 
@@ -10,6 +15,7 @@ import (
 
 	"food-probnik/internal/auth"
 	"food-probnik/internal/middleware"
+	"food-probnik/internal/storage"
 )
 
 func SetupRouter(
@@ -19,6 +25,8 @@ func SetupRouter(
 	cartHandler *CartHandler,
 	productHandler *ProductHandler,
 	orderHandler *OrderHandler,
+	db *pgxpool.Pool,                    // 👈 ДОБАВЛЕНО
+	redisClient *storage.RedisClient,    // 👈 ДОБАВЛЕНО
 ) *gin.Engine {
 
 	r := gin.New()
@@ -36,6 +44,8 @@ func SetupRouter(
 	r.Use(middleware.Recovery())
 	r.Use(middleware.RequestID())
 	r.Use(middleware.Logger())
+	r.Use(middleware.MetricsMiddleware())
+	r.Use(otelgin.Middleware("food-backend"))
 
 	// -----------------------------
 	// Health / root
@@ -44,6 +54,36 @@ func SetupRouter(
 	r.GET("/", func(c *gin.Context) {
 		c.String(200, "Food Delivery API")
 	})
+
+	// -----------------------------
+	// Health check endpoint (реальная проверка)
+	// -----------------------------
+
+	r.GET("/health", func(c *gin.Context) {
+		ctx := context.Background()
+
+		// проверка БД
+		if err := db.Ping(ctx); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"status": "db down",
+			})
+			return
+		}
+
+		// проверка Redis
+		if err := redisClient.Ping(ctx); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"status": "redis down",
+			})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"status": "ok",
+		})
+	})
+
+	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
 	// -----------------------------
 	// API v1
@@ -57,11 +97,11 @@ func SetupRouter(
 	// -----------------------------
 
 	authRoutes := v1.Group("/auth")
-authRoutes.Use(middleware.RateLimiter())
-{
-	authRoutes.POST("/register", authHandler.Register)
-	authRoutes.POST("/login", authHandler.Login)
-}
+	authRoutes.Use(middleware.RateLimiter())
+	{
+		authRoutes.POST("/register", authHandler.Register)
+		authRoutes.POST("/login", authHandler.Login)
+	}
 
 	// -----------------------------
 	// Restaurants (public)
@@ -88,9 +128,22 @@ authRoutes.Use(middleware.RateLimiter())
 	protected.Use(auth.JWTMiddleware())
 	{
 
-		protected.POST("/restaurants", restaurantHandler.CreateRestaurant)
-		protected.PUT("/restaurants/:id", restaurantHandler.UpdateRestaurant)
-		protected.DELETE("/restaurants/:id", restaurantHandler.DeleteRestaurant)
+		protected.POST(
+			"/restaurants",
+			middleware.RequireRole("owner", "admin"),
+			restaurantHandler.CreateRestaurant,
+		)
+		protected.PUT(
+			"/restaurants/:id",
+			middleware.RequireRole("owner", "admin"),
+			restaurantHandler.UpdateRestaurant,
+		)
+
+		protected.DELETE(
+			"/restaurants/:id",
+			middleware.RequireRole("owner", "admin"),
+			restaurantHandler.DeleteRestaurant,
+		)
 
 		protected.POST("/categories", categoryHandler.Create)
 

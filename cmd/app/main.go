@@ -14,6 +14,8 @@ import (
 	"food-probnik/internal/service"
 	"food-probnik/internal/storage"
 	"food-probnik/internal/logger"
+	"food-probnik/internal/metrics"
+	"food-probnik/internal/tracing"
 
     _ "food-probnik/docs"
 )
@@ -26,6 +28,13 @@ import (
 // @in header
 // @name Authorization
 func main() {
+
+	// -----------------------------
+// Tracing
+// -----------------------------
+shutdownTracer := tracing.InitTracer()
+defer shutdownTracer()
+
 err := logger.Init()
 	if err != nil {
 		panic(err)
@@ -33,6 +42,8 @@ err := logger.Init()
 	defer logger.Sync()
 
 	logger.Log.Info("starting server")
+
+	metrics.Init()
 
 	// -----------------------------
 	// Загрузка конфигурации (.env)
@@ -72,11 +83,16 @@ err := logger.Init()
 	orderStorage := storage.NewOrderStorage(pool)
 
 	cartStorage := storage.NewCartStorage(redisClient)
+	cacheStorage := storage.NewCacheStorage(redisClient.Client)
 
 	// -----------------------------
 	// Services
 	// -----------------------------
-	restaurantService := service.NewRestaurantService(restaurantStorage)
+
+restaurantService := service.NewRestaurantService(
+	restaurantStorage,
+	cacheStorage,
+)
 	categoryService := service.NewCategoryService(categoryStorage, restaurantStorage)
 	userService := service.NewUserService(userStorage)
 	productService := service.NewProductService(productStorage)
@@ -98,13 +114,15 @@ err := logger.Init()
 	// Router
 	// -----------------------------
 	router := handler.SetupRouter(
-		restaurantHandler,
-		categoryHandler,
-		authHandler,
-		cartHandler,
-		productHandler,
-		orderHandler,
-	)
+    restaurantHandler,
+    categoryHandler,
+    authHandler,
+    cartHandler,
+    productHandler,
+    orderHandler,
+    pool,           
+    redisClient,    
+)
 
 	server := &http.Server{
 		Addr:    ":8080",
