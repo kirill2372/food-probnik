@@ -1,26 +1,41 @@
-# binaries
+# Binaries
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
+*.test
 
 # Go build
-bin/
-tmp/
-
-# logs
-*.log
-
-# env (позже пригодится)
-.env
+/bin/
+/dist/
+/tmp/
 
 # IDE
 .vscode/
 .idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
 
 # OS
 .DS_Store
+Thumbs.db
 
-# docker volumes (если появятся локально)
+# Docker volumes
 postgres_data/
+redis_data/
+
+# Air (live reload)
+tmp/
+
+# Binaries
+food-probnik
+food-probnik.exe
